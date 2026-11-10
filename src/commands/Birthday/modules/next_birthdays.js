@@ -1,10 +1,9 @@
 import { pacilEmbed, PACIL_COLORS } from '../../../ui/pacil.js';
-
 import { getUpcomingBirthdays } from '../../../services/birthdayService.js';
 import { deleteBirthday } from '../../../utils/database.js';
 import { logger } from '../../../utils/logger.js';
-
 import { InteractionHelper } from '../../../utils/interactionHelper.js';
+
 export default {
     async execute(interaction, config, client) {
         await InteractionHelper.safeDefer(interaction);
@@ -13,70 +12,58 @@ export default {
 
         if (next5.length === 0) {
             const embed = pacilEmbed()
-                .setColor(PACIL_COLORS.error)
-                .setTitle('No Birthdays Found')
-                .setDescription('No birthdays have been set up in this server yet. Use `/birthday set` to add birthdays!');
+                .setColor(PACIL_COLORS.gold)
+                .setTitle('Ulang Tahun Warga Terdekat')
+                .setDescription('Belum ada tanggal ulang tahun yang tercatat di server ini.\nGunakan `/birthday set` untuk mencatat tanggal ulang tahunmu!');
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });
         }
 
-        let displayIndex = 0;
+        let birthdayEntries = [];
         for (const birthday of next5) {
             const member = await interaction.guild.members.fetch(birthday.userId).catch(() => null);
             if (!member) {
                 deleteBirthday(client, interaction.guildId, birthday.userId).catch(() => null);
                 continue;
             }
-            displayIndex++;
 
             let timeUntil = '';
             if (birthday.daysUntil === 0) {
-                timeUntil = '🎉 **Today!**';
+                timeUntil = '🎉 **Hari Ini!**';
             } else if (birthday.daysUntil === 1) {
-                timeUntil = '📅 **Tomorrow!**';
+                timeUntil = '📅 **Besok!**';
             } else {
-                timeUntil = `In ${birthday.daysUntil} day${birthday.daysUntil > 1 ? 's' : ''}`;
+                timeUntil = `⏳ ${birthday.daysUntil} hari lagi`;
             }
+
+            birthdayEntries.push({
+                member,
+                birthday,
+                timeUntil,
+            });
         }
 
-        if (displayIndex === 0) {
+        if (birthdayEntries.length === 0) {
             const embed = pacilEmbed()
-                .setColor(PACIL_COLORS.error)
-                .setTitle('No Upcoming Birthdays')
-                .setDescription('No upcoming birthdays found for current server members.');
+                .setColor(PACIL_COLORS.gold)
+                .setTitle('Ulang Tahun Warga Terdekat')
+                .setDescription('Tidak ada ulang tahun terdekat dari warga yang aktif saat ini.');
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });
         }
 
-        let birthdayList = `🎂 **Next 5 Upcoming Birthdays**\n\nHere are the next 5 birthdays in ${interaction.guild.name}:\n\n`;
-        displayIndex = 0;
-        for (const birthday of next5) {
-            const member = await interaction.guild.members.fetch(birthday.userId).catch(() => null);
-            if (!member) {
-                continue;
-            }
-            displayIndex++;
+        let listText = birthdayEntries.map((entry, index) => {
+            return `\`#0${index + 1}\` ${entry.member.toString()} • **${entry.birthday.day} ${entry.birthday.monthName}** (${entry.timeUntil})`;
+        }).join('\n\n');
 
-            let timeUntil = '';
-            if (birthday.daysUntil === 0) {
-                timeUntil = '🎉 **Today!**';
-            } else if (birthday.daysUntil === 1) {
-                timeUntil = '📅 **Tomorrow!**';
-            } else {
-                timeUntil = `In ${birthday.daysUntil} day${birthday.daysUntil > 1 ? 's' : ''}`;
-            }
-
-            birthdayList += `${displayIndex}. **${member.displayName}**\n<@${birthday.userId}>\n📅 **Date:** ${birthday.monthName} ${birthday.day}\n⏰ **Time:** ${timeUntil}\n\n`;
-        }
-
-        birthdayList += `Use /birthday set to add your birthday!`;
+        listText += '\n\n*Gunakan `/birthday set` untuk mendaftarkan tanggal ulang tahunmu.*';
 
         const embed = pacilEmbed()
-            .setColor(PACIL_COLORS.success)
-            .setTitle('Next 5 Upcoming Birthdays')
-            .setDescription(birthdayList);
+            .setColor(PACIL_COLORS.gold)
+            .setTitle('Ulang Tahun Warga Terdekat')
+            .setDescription(`Berikut adalah jadwal ulang tahun terdekat di **${interaction.guild.name}**:\n\n${listText}`);
 
         await InteractionHelper.safeEditReply(interaction, {
             embeds: [embed]
@@ -85,7 +72,7 @@ export default {
         logger.info('Next birthdays retrieved successfully', {
             userId: interaction.user.id,
             guildId: interaction.guildId,
-            upcomingCount: displayIndex,
+            upcomingCount: birthdayEntries.length,
             commandName: 'next_birthdays'
         });
     }

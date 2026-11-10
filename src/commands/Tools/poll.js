@@ -1,61 +1,65 @@
-import { SlashCommandBuilder, MessageFlags } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { createEmbed, errorEmbed, successEmbed, infoEmbed, warningEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
 import { getColor } from '../../config/bot.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
+import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
+import { botHasPermission } from '../../utils/permissionGuard.js';
+
 const EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 const MAX_OPTIONS = 10;
+
 export default {
     data: new SlashCommandBuilder()
         .setName('poll')
-        .setDescription('Create a simple poll with up to 10 options')
+        .setDescription('Buat polling atau voting cepat untuk warga Pacil')
         .addStringOption(option =>
             option.setName('question')
-                .setDescription('The poll question')
+                .setDescription('Pertanyaan polling')
                 .setRequired(true))
         .addStringOption(option =>
             option.setName('option1')
-                .setDescription('First option')
+                .setDescription('Pilihan pertama')
                 .setRequired(true))
         .addStringOption(option =>
             option.setName('option2')
-                .setDescription('Second option')
+                .setDescription('Pilihan kedua')
                 .setRequired(true))
         .addStringOption(option =>
             option.setName('option3')
-                .setDescription('Third option (optional)')
+                .setDescription('Pilihan ketiga (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option4')
-                .setDescription('Fourth option (optional)')
+                .setDescription('Pilihan keempat (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option5')
-                .setDescription('Fifth option (optional)')
+                .setDescription('Pilihan kelima (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option6')
-                .setDescription('Sixth option (optional)')
+                .setDescription('Pilihan keenam (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option7')
-                .setDescription('Seventh option (optional)')
+                .setDescription('Pilihan ketujuh (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option8')
-                .setDescription('Eighth option (optional)')
+                .setDescription('Pilihan kedelapan (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option9')
-                .setDescription('Ninth option (optional)')
+                .setDescription('Pilihan kesembilan (opsional)')
                 .setRequired(false))
         .addStringOption(option =>
             option.setName('option10')
-                .setDescription('Tenth option (optional)')
+                .setDescription('Pilihan kesepuluh (opsional)')
                 .setRequired(false))
         .addBooleanOption(option =>
             option.setName('anonymous')
-                .setDescription('Make the poll anonymous (default: false)')
+                .setDescription('Polling anonim (default: false)')
                 .setRequired(false)),
 
     async execute(interaction) {
@@ -79,7 +83,19 @@ export default {
         }
 
         if (options.length < 2) {
-            throw new Error("You must provide at least 2 options for the poll.");
+            throw new PacilBotError(
+                'Insufficient options',
+                ErrorTypes.USER_INPUT,
+                'Polling memerlukan minimal 2 pilihan opsi.'
+            );
+        }
+
+        if (!botHasPermission(interaction.channel, [PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AddReactions])) {
+            throw new PacilBotError(
+                'Missing permissions',
+                ErrorTypes.PERMISSION,
+                'Bot membutuhkan izin **Kirim Pesan**, **Sematkan Tautan**, dan **Beri Reaksi** di channel ini.'
+            );
         }
 
         let description = `**${question}**\n\n`;
@@ -88,25 +104,27 @@ export default {
         });
 
         if (isAnonymous) {
-            description += '\n*This is an anonymous poll. Votes are not tracked to users.*';
+            description += '\n*Polling ini bersifat anonim untuk menjaga privasi pendapat warga.*';
         } else {
-            description += '\n*React with the emoji to vote!*';
+            description += '\n*Klik reaksi emoji di bawah untuk memberikan suaramu!*';
         }
 
         const embed = successEmbed(
-            `📊 ${isAnonymous ? 'Anonymous ' : ''}Poll`,
+            `📊 ${isAnonymous ? 'Polling Anonim' : 'Polling'} Warga Pacil`,
             description
         );
 
         const message = await interaction.channel.send({ embeds: [embed] });
 
         for (let i = 0; i < options.length; i++) {
-            await message.react(EMOJIS[i]);
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await message.react(EMOJIS[i]).catch((err) => {
+                logger.debug(`Failed to add reaction ${EMOJIS[i]} to poll:`, err?.message);
+            });
+            await new Promise(resolve => setTimeout(resolve, 300));
         }
 
         await InteractionHelper.safeEditReply(interaction, {
-            content: '✅ Poll created successfully!',
+            content: `Polling berhasil dipublikasikan di ${interaction.channel.toString()}!`,
         });
     },
 };

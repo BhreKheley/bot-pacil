@@ -1,10 +1,9 @@
 import { pacilEmbed, PACIL_COLORS } from '../../../ui/pacil.js';
-
 import { getAllBirthdays } from '../../../services/birthdayService.js';
 import { deleteBirthday } from '../../../utils/database.js';
 import { logger } from '../../../utils/logger.js';
-
 import { InteractionHelper } from '../../../utils/interactionHelper.js';
+
 export default {
     async execute(interaction, config, client) {
         await InteractionHelper.safeDefer(interaction);
@@ -15,9 +14,9 @@ export default {
 
         if (sortedBirthdays.length === 0) {
             const embed = pacilEmbed()
-                .setColor(PACIL_COLORS.error)
-                .setTitle('No Birthdays')
-                .setDescription('No birthdays have been set in this server yet.');
+                .setColor(PACIL_COLORS.gold)
+                .setTitle('Daftar Ulang Tahun Warga Pacil')
+                .setDescription('Belum ada warga yang mengatur tanggal ulang tahun di server ini.\nGunakan `/birthday set` untuk mencatat tanggal ulang tahunmu!');
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });
@@ -36,7 +35,7 @@ export default {
                 continue;
             }
             displayIndex++;
-            birthdayList += `${displayIndex}. <@${birthday.userId}> - ${birthday.monthName} ${birthday.day}\n`;
+            birthdayList += `\`#${displayIndex.toString().padStart(2, '0')}\` <@${birthday.userId}> • **${birthday.day} ${birthday.monthName}**\n`;
         }
 
         if (fetchedMembers && staleUserIds.length > 0) {
@@ -47,20 +46,18 @@ export default {
 
         if (displayIndex === 0) {
             const embed = pacilEmbed()
-                .setColor(PACIL_COLORS.error)
-                .setTitle('No Birthdays')
-                .setDescription('No birthdays have been set by current server members.');
+                .setColor(PACIL_COLORS.gold)
+                .setTitle('Daftar Ulang Tahun Warga Pacil')
+                .setDescription('Belum ada data ulang tahun dari member yang aktif saat ini.');
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });
         }
 
-        birthdayList = `**${displayIndex} birthday${displayIndex !== 1 ? 's' : ''} in ${interaction.guild.name}**\n\n` + birthdayList;
-
         const embed = pacilEmbed()
-            .setColor(PACIL_COLORS.success)
-            .setTitle('Server Birthdays')
-            .setDescription(`${birthdayList}\n\nTotal: ${displayIndex} birthday${displayIndex !== 1 ? 's' : ''}`);
+            .setColor(PACIL_COLORS.gold)
+            .setTitle('Daftar Ulang Tahun Warga Pacil')
+            .setDescription(`Berikut adalah daftar hari ulang tahun mahasiswa dan warga di **${interaction.guild.name}**:\n\n${birthdayList}\n*Total terdaftar: **${displayIndex} warga***`);
 
         await InteractionHelper.safeEditReply(interaction, {
             embeds: [embed]

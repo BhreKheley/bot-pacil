@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { successEmbed } from '../utils/embeds.js';
 import { logger } from '../utils/logger.js';
 
@@ -6,12 +6,14 @@ import { replyUserError, ErrorTypes } from '../utils/errorHandler.js';
 function createControlButtons(countdownId, isPaused = false) {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId(`countdown_pause:${countdownId}`)
-            .setLabel(isPaused ? "▶️ Resume" : "⏸️ Pause")
+            .setCustomId(`countdown:pause:${countdownId}`)
+            .setLabel(isPaused ? "Lanjutkan" : "Jeda")
+            .setEmoji(isPaused ? "▶️" : "⏸️")
             .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
-            .setCustomId(`countdown_cancel:${countdownId}`)
-            .setLabel("Batal").setEmoji("❌")
+            .setCustomId(`countdown:cancel:${countdownId}`)
+            .setLabel("Batalkan")
+            .setEmoji("❌")
             .setStyle(ButtonStyle.Danger),
     );
 }
@@ -46,12 +48,13 @@ function startCountdown(countdownId, countdownData, activeCountdowns) {
             const remaining = Math.max(0, countdownData.endTime - now);
             countdownData.remainingTime = remaining;
 
-            if (now - countdownData.lastUpdate >= 1000) {
+            const minInterval = remaining <= 10000 ? 2000 : 5000;
+            if (now - countdownData.lastUpdate >= minInterval) {
                 countdownData.lastUpdate = now;
 
                 const embed = successEmbed(
                     `⏱️ ${countdownData.title}`,
-                    `Time remaining: **${formatTime(Math.ceil(remaining / 1000))}**`,
+                    `Waktu tersisa: **${formatTime(Math.ceil(remaining / 1000))}**`,
                 );
 
                 try {
@@ -65,7 +68,7 @@ function startCountdown(countdownId, countdownData, activeCountdowns) {
                         ],
                     });
                 } catch (error) {
-                    logger.error("Error updating countdown message:", error);
+                    logger.debug("Error updating countdown message:", error?.message);
                 }
             }
 
@@ -73,22 +76,22 @@ function startCountdown(countdownId, countdownData, activeCountdowns) {
                 clearInterval(countdownData.interval);
 
                 const finishedEmbed = successEmbed(
-                    `⏱️ ${countdownData.title} (Finished!)`,
-                    "⏰ Time's up!",
+                    `⏱️ ${countdownData.title}`,
+                    "Waktu hitung mundur telah selesai!",
                 );
 
                 await countdownData.message.edit({
                     embeds: [finishedEmbed],
                     components: [],
-                });
+                }).catch(() => null);
 
                 cleanupCountdown(countdownId, activeCountdowns);
             }
         } catch (error) {
-            logger.error("Countdown update error:", error);
+            logger.debug("Countdown update error:", error?.message);
             cleanupCountdown(countdownId, activeCountdowns);
         }
-    }, 100);
+    }, 1000);
 }
 
 function cleanupCountdown(countdownId, activeCountdowns) {
@@ -99,24 +102,29 @@ function cleanupCountdown(countdownId, activeCountdowns) {
     }
 }
 
-async function countdownButtonHandler(interaction, client, args) {
+async function countdownButtonHandler(interaction, client, args = []) {
     try {
         const { activeCountdowns } = await import('../commands/Tools/countdown.js');
-        const action = args[0];
-        const countdownId = args[1];
+        let action = args[0];
+        let countdownId = args[1];
+
+        if (!countdownId && action && action.includes('-')) {
+            countdownId = action;
+            action = interaction.customId.includes('pause') ? 'pause' : 'cancel';
+        }
 
         const countdownData = activeCountdowns.get(countdownId);
         if (!countdownData) {
             return await interaction.reply({
-                content: "This countdown has expired or was cancelled.",
-                flags: ["Ephemeral"],
+                content: "Hitung mundur ini sudah berakhir atau telah dibatalkan.",
+                flags: [MessageFlags.Ephemeral],
             });
         }
 
-        if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
+        if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages) && interaction.user.id !== countdownData.ownerId) {
             return await interaction.reply({
-                content: 'You need the "Manage Messages" permission to control countdowns.',
-                flags: ["Ephemeral"],
+                content: 'Kamu membutuhkan izin "Kelola Pesan" untuk mengontrol hitung mundur ini.',
+                flags: [MessageFlags.Ephemeral],
             });
         }
 
@@ -134,8 +142,8 @@ async function countdownButtonHandler(interaction, client, args) {
                     });
 
                     await interaction.reply({
-                        content: "▶️ Countdown resumed!",
-                        flags: ["Ephemeral"],
+                        content: "Hitung mundur dilanjutkan kembali.",
+                        flags: [MessageFlags.Ephemeral],
                     });
                 } else {
                     clearInterval(countdownData.interval);
@@ -149,8 +157,8 @@ async function countdownButtonHandler(interaction, client, args) {
                     });
 
                     await interaction.reply({
-                        content: "⏸️ Countdown paused!",
-                        flags: ["Ephemeral"],
+                        content: "Hitung mundur dijeda.",
+                        flags: [MessageFlags.Ephemeral],
                     });
                 }
                 break;
@@ -159,20 +167,20 @@ async function countdownButtonHandler(interaction, client, args) {
                 clearInterval(countdownData.interval);
 
                 const embed = successEmbed(
-                    `⏱️ ${countdownData.title} (Cancelled)`,
-                    "The countdown was cancelled.",
+                    `⏱️ ${countdownData.title} (Dibatalkan)`,
+                    "Hitung mundur telah dibatalkan oleh pengguna.",
                 );
 
                 await countdownData.message.edit({
                     embeds: [embed],
                     components: [],
-                });
+                }).catch(() => null);
 
                 cleanupCountdown(countdownId, activeCountdowns);
 
                 await interaction.reply({
-                    content: "❌ Countdown cancelled!",
-                    flags: ["Ephemeral"],
+                    content: "Hitung mundur berhasil dibatalkan.",
+                    flags: [MessageFlags.Ephemeral],
                 });
                 break;
         }

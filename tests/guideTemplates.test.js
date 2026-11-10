@@ -20,6 +20,9 @@ import {
   renderVerifyGuideCard,
   renderTicketGuideCard,
   renderCustomRoleCard,
+  renderBirthdayGuideCard,
+  renderModGuideCard,
+  renderServerStatsGuideCard,
 } from '../src/utils/imageGenerator.js';
 import { assertValidPng } from './mocks/index.js';
 
@@ -126,6 +129,15 @@ test('M3 Visual Guide Templates: PNG 8-byte signature and byte threshold (>30,00
       wish: 'Selamat ulang tahun dari Fasilkom UI!',
     });
     assertValidPng(birthday, 30000);
+
+    const bdayGuide = await renderBirthdayGuideCard({ guildName: 'Fasilkom UI' });
+    assertValidPng(bdayGuide, 30000);
+
+    const modGuide = await renderModGuideCard({ guildName: 'Fasilkom UI' });
+    assertValidPng(modGuide, 30000);
+
+    const statsGuide = await renderServerStatsGuideCard({ guildName: 'Fasilkom UI' });
+    assertValidPng(statsGuide, 30000);
   });
 });
 

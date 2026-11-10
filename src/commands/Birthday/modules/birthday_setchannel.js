@@ -9,8 +9,8 @@ export default {
         if (!interaction.member.permissions.has(PermissionsBitField.Flags.ManageGuild)) {
             const embed = pacilEmbed()
                 .setColor(PACIL_COLORS.error)
-                .setTitle('Permission Denied')
-                .setDescription('You need **Manage Server** permissions to configure the birthday channel.');
+                .setTitle('Akses Ditolak')
+                .setDescription('Kamu memerlukan izin **Kelola Server (Manage Server)** untuk mengatur channel pengumuman ulang tahun.');
             return InteractionHelper.safeReply(interaction, {
                 embeds: [embed],
                 flags: MessageFlags.Ephemeral,
@@ -26,9 +26,9 @@ export default {
                 guildConfig.birthdayChannelId = channel.id;
                 await setGuildConfig(client, guildId, guildConfig);
                 const embed = pacilEmbed()
-                    .setColor(PACIL_COLORS.success)
-                    .setTitle('Birthday Announcements Enabled')
-                    .setDescription(`Birthday announcements will now be posted in ${channel}.`);
+                    .setColor(PACIL_COLORS.gold)
+                    .setTitle('Channel Ulang Tahun Diaktifkan')
+                    .setDescription(`Pengumuman ulang tahun warga Pacil akan dikirimkan ke channel ${channel}.`);
                 return InteractionHelper.safeReply(interaction, {
                     embeds: [embed],
                     flags: MessageFlags.Ephemeral,
@@ -38,8 +38,8 @@ export default {
                 await setGuildConfig(client, guildId, guildConfig);
                 const embed = pacilEmbed()
                     .setColor(PACIL_COLORS.warning)
-                    .setTitle('Birthday Announcements Disabled')
-                    .setDescription('No channel provided — birthday announcements have been disabled.');
+                    .setTitle('Channel Ulang Tahun Dinonaktifkan')
+                    .setDescription('Channel pengumuman ulang tahun telah dinonaktifkan.');
                 return InteractionHelper.safeReply(interaction, {
                     embeds: [embed],
                     flags: MessageFlags.Ephemeral,
@@ -49,8 +49,8 @@ export default {
             logger.error('birthday_setchannel error:', error);
             const embed = pacilEmbed()
                 .setColor(PACIL_COLORS.error)
-                .setTitle('⚠️ Configuration Error')
-                .setDescription('Could not save the birthday channel configuration.');
+                .setTitle('Gagal Menyimpan Pengaturan')
+                .setDescription('Terjadi kendala saat menyimpan konfigurasi channel ulang tahun.');
             return InteractionHelper.safeReply(interaction, {
                 embeds: [embed],
                 flags: MessageFlags.Ephemeral,

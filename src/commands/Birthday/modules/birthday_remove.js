@@ -1,8 +1,7 @@
 import { pacilEmbed, PACIL_COLORS } from '../../../ui/pacil.js';
-
 import { deleteBirthday } from '../../../services/birthdayService.js';
-
 import { InteractionHelper } from '../../../utils/interactionHelper.js';
+
 export default {
     async execute(interaction, config, client) {
         await InteractionHelper.safeDefer(interaction);
@@ -15,8 +14,8 @@ export default {
         if (result.status === 'not_found') {
             const embed = pacilEmbed()
                 .setColor(PACIL_COLORS.error)
-                .setTitle('No Birthday Found')
-                .setDescription('You don\'t have a birthday set to remove.');
+                .setTitle('Data Ulang Tahun Tidak Ditemukan')
+                .setDescription('Kamu belum pernah mengatur tanggal ulang tahun di server ini.');
             await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });
@@ -25,8 +24,8 @@ export default {
 
         const embed = pacilEmbed()
             .setColor(PACIL_COLORS.success)
-            .setTitle('Birthday Removed')
-            .setDescription('Your birthday has been successfully removed from the server.');
+            .setTitle('Ulang Tahun Berhasil Dihapus')
+            .setDescription('Data tanggal ulang tahunmu telah berhasil dihapus dari sistem bot.');
         await InteractionHelper.safeEditReply(interaction, {
             embeds: [embed]
         });

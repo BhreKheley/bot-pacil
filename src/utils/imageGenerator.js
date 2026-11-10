@@ -2301,3 +2301,403 @@ export async function renderVoiceGuideCard({ channelName, ownerName } = {}) {
 
   return canvas.toBuffer('image/png');
 }
+
+/**
+ * Renders visual guide card for the Birthday feature (800x340).
+ */
+export async function renderBirthdayGuideCard({ guildName = 'FASILKOM UI' } = {}) {
+  const width = 800;
+  const height = 340;
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, COLORS.navyDark);
+  bgGrad.addColorStop(0.5, '#0a2140');
+  bgGrad.addColorStop(1, '#051122');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  drawTechGrid(ctx, width, height);
+
+  // Outer frame
+  ctx.save();
+  roundRect(ctx, 20, 20, width - 40, height - 40, 16);
+  ctx.strokeStyle = COLORS.cardBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  drawCornerAccents(ctx, width, height);
+
+  // Top pill
+  const pillText = '🎂 KALENDER ULANG TAHUN';
+  ctx.font = 'bold 11px sans-serif';
+  const pillWidth = ctx.measureText(pillText).width + 24;
+  const pillHeight = 28;
+  const pillX = width - 45 - pillWidth;
+  const pillY = 38;
+
+  ctx.save();
+  roundRect(ctx, pillX, pillY, pillWidth, pillHeight, 14);
+  ctx.fillStyle = 'rgba(242, 169, 0, 0.15)';
+  ctx.fill();
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = COLORS.goldLight;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(pillText, pillX + pillWidth / 2, pillY + pillHeight / 2);
+  ctx.restore();
+
+  // Emblem Left
+  const iconX = 120;
+  const iconY = 170;
+  const iconR = 64;
+
+  ctx.save();
+  ctx.shadowColor = COLORS.goldGlow;
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(iconX, iconY, iconR, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(13, 58, 115, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🎂', iconX, iconY);
+  ctx.restore();
+
+  // Right Side Titles
+  const textLeft = 210;
+
+  ctx.save();
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`PENGINGAT HARI SPESIAL • ${guildName.toUpperCase()}`, textLeft, 85);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.textPrimary;
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('SISTEM ULANG TAHUN WARGA', textLeft, 120);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.textSecondary;
+  ctx.font = '14px sans-serif';
+  ctx.fillText('Rayakan momen spesial bersama seluruh mahasiswa Fasilkom UI', textLeft, 145);
+  ctx.restore();
+
+  // 3 Process Step Boxes
+  const stepY = 180;
+  const stepH = 75;
+  const stepW = 168;
+  const steps = [
+    { num: '01', title: 'Atur Tanggal', desc: 'Gunakan /birthday set untuk mencatat tanggal ultah' },
+    { num: '02', title: 'Ucapan Otomatis', desc: 'Kartu ucapan spesial di channel pengumuman' },
+    { num: '03', title: 'Role Perayaan', desc: 'Dapatkan role khusus ulang tahun selama hari H' },
+  ];
+
+  steps.forEach((step, idx) => {
+    const sX = textLeft + idx * (stepW + 16);
+    ctx.save();
+    roundRect(ctx, sX, stepY, stepW, stepH, 10);
+    ctx.fillStyle = COLORS.innerBoxBg;
+    ctx.fill();
+    ctx.strokeStyle = '#1b375e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.gold;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(step.num, sX + 12, stepY + 22);
+
+    ctx.fillStyle = COLORS.textPrimary;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(step.title, sX + 12, stepY + 42);
+
+    ctx.fillStyle = COLORS.textMuted;
+    ctx.font = '10px sans-serif';
+    drawWrappedText(ctx, step.desc, sX + 12, stepY + 58, stepW - 24, 12, 2);
+    ctx.restore();
+  });
+
+  return canvas.toBuffer('image/png');
+}
+
+/**
+ * Renders visual guide card for Moderation & Server Conduct (800x340).
+ */
+export async function renderModGuideCard({ guildName = 'FASILKOM UI' } = {}) {
+  const width = 800;
+  const height = 340;
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, COLORS.navyDark);
+  bgGrad.addColorStop(0.5, '#0a2140');
+  bgGrad.addColorStop(1, '#051122');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  drawTechGrid(ctx, width, height);
+
+  // Frame
+  ctx.save();
+  roundRect(ctx, 20, 20, width - 40, height - 40, 16);
+  ctx.strokeStyle = COLORS.cardBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  drawCornerAccents(ctx, width, height);
+
+  // Top Pill
+  const pillText = '🛡️ TATA TERTIB & MODERASI';
+  ctx.font = 'bold 11px sans-serif';
+  const pillWidth = ctx.measureText(pillText).width + 24;
+  const pillHeight = 28;
+  const pillX = width - 45 - pillWidth;
+  const pillY = 38;
+
+  ctx.save();
+  roundRect(ctx, pillX, pillY, pillWidth, pillHeight, 14);
+  ctx.fillStyle = 'rgba(13, 58, 115, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = COLORS.gold;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(pillText, pillX + pillWidth / 2, pillY + pillHeight / 2);
+  ctx.restore();
+
+  // Emblem Left
+  const iconX = 120;
+  const iconY = 170;
+  const iconR = 64;
+
+  ctx.save();
+  ctx.shadowColor = COLORS.goldGlow;
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(iconX, iconY, iconR, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(13, 58, 115, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🛡️', iconX, iconY);
+  ctx.restore();
+
+  // Right Side Titles
+  const textLeft = 210;
+
+  ctx.save();
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`STANDAR KOMUNITAS • ${guildName.toUpperCase()}`, textLeft, 85);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.textPrimary;
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('KODE ETIK WARGA PACIL', textLeft, 120);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.textSecondary;
+  ctx.font = '14px sans-serif';
+  ctx.fillText('Menjaga lingkungan kampus digital yang suportif, kondusif, dan berintegritas', textLeft, 145);
+  ctx.restore();
+
+  // 3 Boxes
+  const stepY = 180;
+  const stepH = 75;
+  const stepW = 168;
+  const rules = [
+    { num: '01', title: 'Saling Menghormati', desc: 'Jaga kesopanan antar angkatan, prodi, dan dosen' },
+    { num: '02', title: 'Bebas Spam & Iklan', desc: 'Dilarang broadcast DM, phishing, atau spam invite' },
+    { num: '03', title: 'Eskalasi Terukur', desc: 'Sanksi bertahap mulai dari warn, timeout, hingga sanksi tegas' },
+  ];
+
+  rules.forEach((rule, idx) => {
+    const sX = textLeft + idx * (stepW + 16);
+    ctx.save();
+    roundRect(ctx, sX, stepY, stepW, stepH, 10);
+    ctx.fillStyle = COLORS.innerBoxBg;
+    ctx.fill();
+    ctx.strokeStyle = '#1b375e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.gold;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(rule.num, sX + 12, stepY + 22);
+
+    ctx.fillStyle = COLORS.textPrimary;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(rule.title, sX + 12, stepY + 42);
+
+    ctx.fillStyle = COLORS.textMuted;
+    ctx.font = '10px sans-serif';
+    drawWrappedText(ctx, rule.desc, sX + 12, stepY + 58, stepW - 24, 12, 2);
+    ctx.restore();
+  });
+
+  return canvas.toBuffer('image/png');
+}
+
+/**
+ * Renders visual guide card for Server Stats (800x340).
+ */
+export async function renderServerStatsGuideCard({ guildName = 'FASILKOM UI' } = {}) {
+  const width = 800;
+  const height = 340;
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, COLORS.navyDark);
+  bgGrad.addColorStop(0.5, '#0a2140');
+  bgGrad.addColorStop(1, '#051122');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  drawTechGrid(ctx, width, height);
+
+  // Frame
+  ctx.save();
+  roundRect(ctx, 20, 20, width - 40, height - 40, 16);
+  ctx.strokeStyle = COLORS.cardBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  drawCornerAccents(ctx, width, height);
+
+  // Top Pill
+  const pillText = '📊 LIVE TELEMETRI SERVER';
+  ctx.font = 'bold 11px sans-serif';
+  const pillWidth = ctx.measureText(pillText).width + 24;
+  const pillHeight = 28;
+  const pillX = width - 45 - pillWidth;
+  const pillY = 38;
+
+  ctx.save();
+  roundRect(ctx, pillX, pillY, pillWidth, pillHeight, 14);
+  ctx.fillStyle = 'rgba(20, 43, 77, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = '#00b4d8';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = '#00b4d8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(pillText, pillX + pillWidth / 2, pillY + pillHeight / 2);
+  ctx.restore();
+
+  // Emblem Left
+  const iconX = 120;
+  const iconY = 170;
+  const iconR = 64;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(iconX, iconY, iconR, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(13, 58, 115, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = '#00b4d8';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = '#00b4d8';
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('📊', iconX, iconY);
+  ctx.restore();
+
+  // Right Side Titles
+  const textLeft = 210;
+
+  ctx.save();
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`STATISTIK POPULASI • ${guildName.toUpperCase()}`, textLeft, 85);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.textPrimary;
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('CHANNEL COUNTER REAL-TIME', textLeft, 120);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = COLORS.textSecondary;
+  ctx.font = '14px sans-serif';
+  ctx.fillText('Perhitungan otomatis populasi member, mahasiswa terverifikasi, dan bot', textLeft, 145);
+  ctx.restore();
+
+  // 3 Stat Boxes
+  const stepY = 180;
+  const stepH = 75;
+  const stepW = 168;
+  const items = [
+    { num: '01', title: 'Total Member', desc: 'Menghitung seluruh pengguna yang bergabung di server' },
+    { num: '02', title: 'Warga Pacil', desc: 'Mahasiswa yang sudah berhasil verifikasi akun SSO UI' },
+    { num: '03', title: 'Voice & Bot', desc: 'Pemantauan channel voice aktif dan layanan bot' },
+  ];
+
+  items.forEach((item, idx) => {
+    const sX = textLeft + idx * (stepW + 16);
+    ctx.save();
+    roundRect(ctx, sX, stepY, stepW, stepH, 10);
+    ctx.fillStyle = COLORS.innerBoxBg;
+    ctx.fill();
+    ctx.strokeStyle = '#1b375e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#00b4d8';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(item.num, sX + 12, stepY + 22);
+
+    ctx.fillStyle = COLORS.textPrimary;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(item.title, sX + 12, stepY + 42);
+
+    ctx.fillStyle = COLORS.textMuted;
+    ctx.font = '10px sans-serif';
+    drawWrappedText(ctx, item.desc, sX + 12, stepY + 58, stepW - 24, 12, 2);
+    ctx.restore();
+  });
+
+  return canvas.toBuffer('image/png');
+}

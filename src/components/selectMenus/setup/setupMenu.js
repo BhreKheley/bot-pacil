@@ -9,12 +9,20 @@ import { renderMusicSubPanel } from '../../../ui/panels/musicSubPanel.js';
 import { renderModerationSubPanel } from '../../../ui/panels/moderationSubPanel.js';
 import { renderCircleSubPanel } from '../../../ui/panels/circleSubPanel.js';
 import { renderRulesGuideSubPanel } from '../../../ui/panels/rulesGuideSubPanel.js';
+import { renderLevelingSubPanel } from '../../../ui/panels/levelingSubPanel.js';
+import { renderConfessionSubPanel } from '../../../ui/panels/confessionSubPanel.js';
+import { renderJtcSubPanel } from '../../../ui/panels/jtcSubPanel.js';
+import { renderServerStatsSubPanel } from '../../../ui/panels/serverStatsSubPanel.js';
 import { renderMainDashboard, SETUP_MODULES } from '../../../ui/panels/mainDashboard.js';
 import { renderConfigView } from '../../../services/configHubService.js';
 import { handleWelcomeSelect } from '../../../services/welcomeConfigActions.js';
 import { handleBirthdaySelect } from '../../../services/birthdayConfigActions.js';
 import { handleVerificationConfigAction } from '../../../services/verificationConfigActions.js';
 import { handleTicketConfigAction } from '../../../services/ticketConfigActions.js';
+import { handleLevelingConfigAction } from '../../../services/levelingConfigActions.js';
+import { handleConfessionConfigAction } from '../../../services/confessionConfigActions.js';
+import { handleJtcConfigAction } from '../../../services/jtcConfigActions.js';
+import { handleServerStatsConfigAction } from '../../../services/serverStatsConfigActions.js';
 import { setTrackedBotIds } from '../../../services/musicTrackerService.js';
 import { handleGuideSelect } from '../../../services/guideConfigActions.js';
 import { denyIfNoSetupAccess } from '../../../utils/setupGuard.js';
@@ -24,6 +32,10 @@ const PANELS = {
   verification: renderVerificationSubPanel,
   ticket: renderTicketSubPanel,
   birthday: renderBirthdaySubPanel,
+  leveling: renderLevelingSubPanel,
+  confession: renderConfessionSubPanel,
+  jtc: renderJtcSubPanel,
+  serverstats: renderServerStatsSubPanel,
   rules: renderRulesGuideSubPanel,
   booster: renderBoosterSubPanel,
   music: renderMusicSubPanel,
@@ -44,6 +56,10 @@ async function execute(interaction, client, [kind, ...rest] = []) {
   if (kind === 'verif') return handleVerificationConfigAction(interaction, client);
   if (kind === 'ticket') return handleTicketConfigAction(interaction, client);
   if (kind === 'birthday') return handleBirthdaySelect(interaction, client, rest);
+  if (kind === 'leveling') return handleLevelingConfigAction(interaction, client);
+  if (kind === 'confess') return handleConfessionConfigAction(interaction, client);
+  if (kind === 'jtc') return handleJtcConfigAction(interaction, client);
+  if (kind === 'stats') return handleServerStatsConfigAction(interaction, client);
   if (kind === 'guide') return handleGuideSelect(interaction, client);
   if (kind === 'music') {
     const bots = interaction.values.filter((id) => interaction.users?.get(id)?.bot);
