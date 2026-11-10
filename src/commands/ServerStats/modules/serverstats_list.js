@@ -1,12 +1,11 @@
-import { pacilFooter } from '../../../ui/pacil.js';
-import { getColor } from '../../../config/bot.js';
-import { PermissionFlagsBits } from 'discord.js';
-import { createEmbed } from '../../../utils/embeds.js';
+import { AttachmentBuilder, PermissionFlagsBits } from 'discord.js';
+import { buildPacilEmbed } from '../../../ui/pacil.js';
 import { getServerCounters, saveServerCounters, getCounterEmoji as getCounterTypeEmoji, getCounterTypeLabel, getGuildCounterStats } from '../../../services/serverstatsService.js';
+import { getCachedGuideCard, renderServerStatsGuideCard } from '../../../utils/imageGenerator.js';
 import { logger } from '../../../utils/logger.js';
-
 import { InteractionHelper } from '../../../utils/interactionHelper.js';
 import { replyUserError, ErrorTypes } from '../../../utils/errorHandler.js';
+
 export async function handleList(interaction, client) {
     const guild = interaction.guild;
 
@@ -18,7 +17,7 @@ export async function handleList(interaction, client) {
     }
 
     if (!interaction.member.permissions.has(PermissionFlagsBits.ManageChannels)) {
-        await replyUserError(interaction, { type: ErrorTypes.PERMISSION, message: 'You need **Manage Channels** permission to view counters.' }).catch(logger.error);
+        await replyUserError(interaction, { type: ErrorTypes.PERMISSION, message: 'Kamu memerlukan izin **Manage Channels** untuk melihat counter server.' }).catch(logger.error);
         return;
     }
 
@@ -44,80 +43,74 @@ export async function handleList(interaction, client) {
             logger.info(`Cleaned up ${orphanedCounters.length} orphaned counter(s) from guild ${guild.id}`);
         }
 
+        let files = [];
+        try {
+            const guideBuffer = await getCachedGuideCard('serverstats-guide-card', () =>
+                renderServerStatsGuideCard({ guildName: guild.name })
+            );
+            if (guideBuffer) {
+                files.push(new AttachmentBuilder(guideBuffer, { name: 'serverstats-guide.png' }));
+            }
+        } catch (err) {
+            logger.debug('Failed to render serverstats guide card:', err?.message);
+        }
+
         if (validCounters.length === 0) {
-            const embed = createEmbed({
-                title: "Server Counters",
-                description: "No counters have been set up for this server yet.\n\nUse `/serverstats create` to set up your first counter!",
-                color: getColor('warning')
+            const embed = buildPacilEmbed({
+                title: 'Live Telemetri Server Belum Aktif',
+                icon: '📊',
+                description: 'Belum ada counter statistik aktif yang terpasang di server ini.\n\nGunakan menu `/pacilsetup` atau jalankan `/serverstats create` untuk mulai melacak populasi mahasiswa!',
+                tone: 'gold',
+                fields: [
+                    {
+                        name: 'Tipe Counter Tersedia',
+                        value: '• **Members + Bots:** Total populasi akun di server\n• **Members Only:** Khusus mahasiswa manusia (tanpa bot)\n• **Bots Only:** Jumlah integrasi bot di server',
+                        inline: false,
+                    },
+                    {
+                        name: 'Konfigurasi Praktis',
+                        value: 'Akses **/pacilsetup** lalu pilih modul **Server Statistics** untuk kontrol interaktif lengkap.',
+                        inline: false,
+                    },
+                ],
             });
+            if (files.length) embed.setImage('attachment://serverstats-guide.png');
 
-            embed.addFields({
-                name: "**Available Counter Types**",
-                value: "**Members + Bots** - Total server members\n **Members Only** - Human members only\n **Bots Only** - Bot members only",
-                inline: false
-            });
-
-            embed.addFields({
-                name: "**Usage Examples**",
-                value: "`/serverstats create type:members channel_type:voice category:Stats`\n`/serverstats create type:bots channel_type:text category:Server Info`\n`/serverstats list`",
-                inline: false
-            });
-
-            embed.setFooter({ text: pacilFooter("Counter System • Automatic updates every 15 minutes") });
-
-            await InteractionHelper.safeEditReply(interaction, { embeds: [embed] }).catch(logger.error);
+            await InteractionHelper.safeEditReply(interaction, { embeds: [embed], files }).catch(logger.error);
             return;
         }
 
-        const embed = createEmbed({
-            title: `Server Counters (${validCounters.length})`,
-            description: "Here are all the active counters for this server.\n\nCounters automatically update every 15 minutes.",
-            color: getColor('info')
-        });
-
-        for (let i = 0; i < validCounters.length; i++) {
-            const counter = validCounters[i];
+        const fields = validCounters.map((counter, i) => {
             const channel = guild.channels.cache.get(counter.channelId);
-            
-            if (!channel) {
-                
-                logger.warn(`Counter ${counter.id} still has missing channel after cleanup`);
-                continue;
-            }
-
             const currentCount = getCurrentCount(stats, counter.type);
-            const status = channel.name.includes(':') ? '✅ Active' : '⚠️ Not Updated';
-            
-            embed.addFields({
-                name: `${getCounterTypeEmoji(counter.type)} Counter #${i + 1} - ${channel.name}`,
-                value: `**ID:** \`${counter.id}\`\n**Type:** ${getCounterTypeDisplay(counter.type)}\n**Channel:** ${channel}\n**Current Count:** ${currentCount}\n**Status:** ${status}\n**Created:** ${new Date(counter.createdAt).toLocaleDateString()}`,
-                inline: false
-            });
-        }
-
-        embed.addFields({
-            name: "**Statistics**",
-            value: `**Total Counters:** ${validCounters.length}\n**Active Counters:** ${validCounters.filter(c => {
-                const channel = guild.channels.cache.get(c.channelId);
-                return channel && channel.name.includes(':');
-            }).length}\n**Next Update:** <t:${Math.floor(Date.now() / 1000) + 900}:R>`,
-            inline: false
+            const status = channel?.name.includes(':') ? '🟢 Aktif' : '🟡 Sinkronisasi';
+            return {
+                name: `${getCounterTypeEmoji(counter.type)} Counter #${i + 1} — ${channel?.name || counter.id}`,
+                value: `• **Tipe:** ${getCounterTypeDisplay(counter.type)}\n• **Channel:** ${channel ? channel.toString() : 'Channel Dihapus'}\n• **Nilai Saat Ini:** **${currentCount}**\n• **Status:** ${status}`,
+                inline: false,
+            };
         });
 
-        embed.addFields({
-            name: "**Management Commands**",
-            value: "`/serverstats create` - Create new counter\n`/serverstats update` - Update existing counter\n`/serverstats delete` - Delete counter",
-            inline: false
+        fields.push({
+            name: 'Ringkasan Telemetri',
+            value: `• Total Counter: **${validCounters.length}**\n• Pembaruan Otomatis: Setiap 15 menit\n• Sinkronisasi Instan: Tersedia di **/pacilsetup**`,
+            inline: false,
         });
 
-        embed.setFooter({ text: pacilFooter("Counter System • Automatic updates every 15 minutes") });
-        embed.setTimestamp();
+        const embed = buildPacilEmbed({
+            title: `Statistik & Telemetri Server (${validCounters.length})`,
+            icon: '📊',
+            description: `Daftar channel pelacak statistik populasi aktif di server **${guild.name}**:`,
+            tone: 'navy',
+            fields,
+        });
+        if (files.length) embed.setImage('attachment://serverstats-guide.png');
 
-        await InteractionHelper.safeEditReply(interaction, { embeds: [embed] }).catch(logger.error);
+        await InteractionHelper.safeEditReply(interaction, { embeds: [embed], files }).catch(logger.error);
 
     } catch (error) {
         logger.error("Error displaying counters:", error);
-        await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: 'An error occurred while fetching counters. Please try again.' }).catch(logger.error);
+        await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: 'Terjadi kendala saat memuat data statistik server.' }).catch(logger.error);
     }
 }
 

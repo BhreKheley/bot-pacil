@@ -3,10 +3,34 @@ import {
   MessageFlags,
   PermissionFlagsBits,
   SlashCommandBuilder,
+  AttachmentBuilder,
 } from 'discord.js';
 import { buildPacilEmbed } from '../../ui/pacil.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
-import { getModerationCases } from '../../utils/moderation.js';
+import { getModerationCases, logEvent } from '../../utils/moderation.js';
+import { WarningService } from '../../services/moderation/warningService.js';
+import { applyWarnEscalation } from '../../services/moderation/moderationPolicy.js';
+import { getCachedGuideCard, renderModGuideCard } from '../../utils/imageGenerator.js';
+import { logger } from '../../utils/logger.js';
+
+function checkHierarchy(interaction, targetMember, botMember) {
+  if (targetMember.id === interaction.user.id) {
+    return '❌ Kamu tidak dapat melakukan tindakan moderasi terhadap dirimu sendiri.';
+  }
+  if (targetMember.id === botMember?.id) {
+    return '❌ Tindakan moderasi tidak dapat dilakukan terhadap bot ini.';
+  }
+  if (targetMember.id === interaction.guild.ownerId) {
+    return '❌ Pemilik server (Owner) tidak dapat ditindak.';
+  }
+  if (interaction.guild.ownerId !== interaction.user.id && targetMember.roles?.highest?.position >= interaction.member?.roles?.highest?.position) {
+    return '❌ Posisi role member target setara atau lebih tinggi dari posisi role kamu.';
+  }
+  if (botMember && targetMember.roles?.highest?.position >= botMember.roles?.highest?.position) {
+    return '❌ Posisi role bot tidak cukup tinggi untuk menindak member ini.';
+  }
+  return null;
+}
 
 export default {
   data: new SlashCommandBuilder()
@@ -43,6 +67,19 @@ export default {
     )
     .addSubcommand((sub) =>
       sub
+        .setName('warn')
+        .setDescription('Beri peringatan resmi atas pelanggaran aturan server')
+        .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
+        .addStringOption((opt) => opt.setName('reason').setDescription('Alasan peringatan').setRequired(true))
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('warnings')
+        .setDescription('Lihat seluruh riwayat peringatan seorang member')
+        .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
+    )
+    .addSubcommand((sub) =>
+      sub
         .setName('purge')
         .setDescription('Hapus sejumlah pesan di channel saat ini (1-100)')
         .addIntegerOption((opt) => opt.setName('count').setDescription('Jumlah pesan').setMinValue(1).setMaxValue(100).setRequired(true))
@@ -76,6 +113,18 @@ export default {
         limit,
       });
 
+      let files = [];
+      try {
+        const guideBuffer = await getCachedGuideCard('mod-guide-card', () =>
+          renderModGuideCard({ guildName: guild.name })
+        );
+        if (guideBuffer) {
+          files.push(new AttachmentBuilder(guideBuffer, { name: 'mod-guide.png' }));
+        }
+      } catch (err) {
+        logger.debug('Failed to render mod guide card:', err?.message);
+      }
+
       if (!cases || cases.length === 0) {
         const emptyEmbed = buildPacilEmbed({
           title: 'Riwayat Moderasi Bersih',
@@ -85,7 +134,8 @@ export default {
             : 'Belum ada riwayat kasus moderasi yang tercatat di server ini.',
           tone: 'navy',
         });
-        return InteractionHelper.safeEditReply(interaction, { embeds: [emptyEmbed] });
+        if (files.length) emptyEmbed.setImage('attachment://mod-guide.png');
+        return InteractionHelper.safeEditReply(interaction, { embeds: [emptyEmbed], files });
       }
 
       const caseLines = cases.map((c) => {
@@ -98,6 +148,102 @@ export default {
         icon: '📋',
         description: caseLines.join('\n\n'),
         tone: 'gold',
+      });
+      if (files.length) embed.setImage('attachment://mod-guide.png');
+
+      return InteractionHelper.safeEditReply(interaction, { embeds: [embed], files });
+    }
+
+    if (sub === 'warn') {
+      await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
+      const targetUser = interaction.options.getUser('user');
+      const reason = interaction.options.getString('reason') || 'Melanggar peraturan server Fasilkom UI';
+
+      const member = guild.members.cache.get(targetUser.id);
+      if (member) {
+        const hierarchyErr = checkHierarchy(interaction, member, botMember);
+        if (hierarchyErr) {
+          return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
+        }
+      }
+
+      const added = await WarningService.addWarning({
+        guildId: guild.id,
+        userId: targetUser.id,
+        moderatorId: interaction.user.id,
+        reason,
+      });
+
+      const allWarnings = await WarningService.getWarnings(guild.id, targetUser.id);
+      const totalWarns = allWarnings.length;
+
+      let escalationInfo = '';
+      if (member) {
+        try {
+          const escResult = await applyWarnEscalation({
+            client,
+            guild,
+            member,
+            warnCount: totalWarns,
+            reason,
+          });
+          if (escResult?.actionTaken) {
+            escalationInfo = `\n\n⚠️ **Eskalasi Kebijakan:** Member otomatis dikenai tindakan **${escResult.actionTaken}**.`;
+          }
+        } catch (escErr) {
+          logger.debug('Warn escalation check skipped or failed:', escErr?.message);
+        }
+      }
+
+      await logEvent({
+        client,
+        guild,
+        guildId: guild.id,
+        event: {
+          action: 'User Warned',
+          executor: `${interaction.user.tag} (${interaction.user.id})`,
+          target: `${targetUser.tag} (${targetUser.id})`,
+          reason,
+          metadata: { userId: targetUser.id, moderatorId: interaction.user.id, totalWarns },
+        },
+      });
+
+      const embed = buildPacilEmbed({
+        title: 'Peringatan Resmi Diterbitkan',
+        icon: '⚠️',
+        description: `Member ${targetUser.toString()} telah diberikan peringatan resmi.\n\n• **Alasan:** ${reason}\n• **Total Peringatan Aktif:** **${totalWarns}**${escalationInfo}`,
+        tone: 'warning',
+      });
+
+      return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
+    }
+
+    if (sub === 'warnings') {
+      await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
+      const targetUser = interaction.options.getUser('user');
+
+      const warnings = await WarningService.getWarnings(guild.id, targetUser.id);
+
+      if (!warnings || warnings.length === 0) {
+        const cleanEmbed = buildPacilEmbed({
+          title: 'Tidak Ada Peringatan',
+          icon: '🛡️',
+          description: `Member ${targetUser.toString()} tidak memiliki catatan peringatan aktif di server ini.`,
+          tone: 'navy',
+        });
+        return InteractionHelper.safeEditReply(interaction, { embeds: [cleanEmbed] });
+      }
+
+      const warnLines = warnings.map((w, idx) => {
+        const timeStr = w.timestamp ? `<t:${Math.floor(w.timestamp / 1000)}:R>` : '';
+        return `\`#${idx + 1}\` **Alasan:** ${w.reason}\n  *Moderator:* <@${w.moderatorId}> ${timeStr}`;
+      });
+
+      const embed = buildPacilEmbed({
+        title: `Riwayat Peringatan • ${targetUser.username} (${warnings.length})`,
+        icon: '⚠️',
+        description: warnLines.join('\n\n'),
+        tone: 'warning',
       });
 
       return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
@@ -166,11 +312,26 @@ export default {
         return InteractionHelper.safeEditReply(interaction, { content: '❌ Member tidak ditemukan di server.' });
       }
 
-      if (botMember.roles.highest.position <= member.roles.highest.position) {
-        return InteractionHelper.safeEditReply(interaction, { content: '❌ Posisi role bot tidak cukup tinggi untuk menindak member ini.' });
+      const hierarchyErr = checkHierarchy(interaction, member, botMember);
+      if (hierarchyErr) {
+        return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
       }
 
       await member.timeout(durationMin * 60 * 1000, reason);
+
+      await logEvent({
+        client,
+        guild,
+        guildId: guild.id,
+        event: {
+          action: 'Member Timed Out',
+          executor: `${interaction.user.tag} (${interaction.user.id})`,
+          target: `${targetUser.tag} (${targetUser.id})`,
+          duration: `${durationMin}m`,
+          reason,
+          metadata: { userId: targetUser.id, moderatorId: interaction.user.id },
+        },
+      });
 
       const embed = buildPacilEmbed({
         title: 'Member Dibungkam (Timeout)',
@@ -192,11 +353,25 @@ export default {
         return InteractionHelper.safeEditReply(interaction, { content: '❌ Member tidak ditemukan di server.' });
       }
 
-      if (botMember.roles.highest.position <= member.roles.highest.position) {
-        return InteractionHelper.safeEditReply(interaction, { content: '❌ Posisi role bot tidak cukup tinggi untuk mengeluarkan member ini.' });
+      const hierarchyErr = checkHierarchy(interaction, member, botMember);
+      if (hierarchyErr) {
+        return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
       }
 
       await member.kick(reason);
+
+      await logEvent({
+        client,
+        guild,
+        guildId: guild.id,
+        event: {
+          action: 'Member Kicked',
+          executor: `${interaction.user.tag} (${interaction.user.id})`,
+          target: `${targetUser.tag} (${targetUser.id})`,
+          reason,
+          metadata: { userId: targetUser.id, moderatorId: interaction.user.id },
+        },
+      });
 
       const embed = buildPacilEmbed({
         title: 'Member Dikeluarkan (Kick)',
@@ -214,11 +389,27 @@ export default {
       const reason = interaction.options.getString('reason') || 'Banned oleh moderator';
 
       const member = guild.members.cache.get(targetUser.id);
-      if (member && botMember.roles.highest.position <= member.roles.highest.position) {
-        return InteractionHelper.safeEditReply(interaction, { content: '❌ Posisi role bot tidak cukup tinggi untuk membanned member ini.' });
+      if (member) {
+        const hierarchyErr = checkHierarchy(interaction, member, botMember);
+        if (hierarchyErr) {
+          return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
+        }
       }
 
       await guild.members.ban(targetUser.id, { reason });
+
+      await logEvent({
+        client,
+        guild,
+        guildId: guild.id,
+        event: {
+          action: 'Member Banned',
+          executor: `${interaction.user.tag} (${interaction.user.id})`,
+          target: `${targetUser.tag} (${targetUser.id})`,
+          reason,
+          metadata: { userId: targetUser.id, moderatorId: interaction.user.id },
+        },
+      });
 
       const embed = buildPacilEmbed({
         title: 'Member Dibanned (Ban)',

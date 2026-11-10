@@ -6,6 +6,7 @@ import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { handleModerationReasonAutocomplete } from '../../services/moderation/moderationTemplates.js';
 
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName("ban")
         .setDescription("Ban a user from the server")

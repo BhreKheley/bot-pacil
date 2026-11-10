@@ -1,6 +1,7 @@
 import { SlashCommandBuilder } from 'discord.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import {
+    playQuery,
     skipTrack,
     stopPlayback,
     pausePlayback,
@@ -30,7 +31,15 @@ export default {
     category: 'Music',
     data: musicData(new SlashCommandBuilder()
         .setName('music')
-        .setDescription('Manage playback, queue, and voice session settings')
+        .setDescription('Pusat pemutaran musik, antrean lagu, dan kontrol voice session')
+        .addSubcommand((sub) =>
+            sub
+                .setName('play')
+                .setDescription('Putar musik atau tambahkan lagu ke antrean')
+                .addStringOption((opt) =>
+                    opt.setName('query').setDescription('Judul lagu atau link URL').setRequired(true),
+                ),
+        )
         .addSubcommand((sub) =>
             sub.setName('pause').setDescription('Pause playback'),
         )
@@ -126,6 +135,12 @@ export default {
         await deferMusicCommand(interaction);
 
         switch (subcommand) {
+            case 'play': {
+                const query = interaction.options.getString('query');
+                const result = await playQuery(client, interaction, query);
+                await replyMusicSuccess(interaction, result.embed);
+                break;
+            }
             case 'pause': {
                 const embed = await pausePlayback(client, interaction);
                 await replyMusicSuccess(interaction, embed);

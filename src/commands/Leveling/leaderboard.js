@@ -1,14 +1,15 @@
-import { pacilEmbed, PACIL_COLORS } from '../../ui/pacil.js';
+import { buildPacilEmbed } from '../../ui/pacil.js';
 import { SlashCommandBuilder, MessageFlags, AttachmentBuilder } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { getLeaderboard, getLevelingConfig, getXpForLevel } from '../../services/leveling/leveling.js';
 import { getCachedGuideCard, renderLevelGuideCard } from '../../utils/imageGenerator.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
+
 export default {
   data: new SlashCommandBuilder()
     .setName('leaderboard')
-    .setDescription("Shows the server's level leaderboard")
+    .setDescription('Lihat papan peringkat keaktifan mahasiswa di server Fasilkom UI')
     .setDMPermission(false),
   category: 'Leveling',
 
@@ -18,15 +19,16 @@ export default {
     const levelingConfig = await getLevelingConfig(client, interaction.guildId);
 
     if (!levelingConfig?.enabled) {
-      await InteractionHelper.safeEditReply(interaction, {
-        embeds: [
-          pacilEmbed()
-            .setColor(PACIL_COLORS.gold)
-            .setDescription('The leveling system is currently disabled on this server.')
-        ],
-        flags: MessageFlags.Ephemeral
+      const disabledEmbed = buildPacilEmbed({
+        title: 'Sistem Leveling Nonaktif',
+        icon: '📊',
+        description: 'Sistem leveling saat ini sedang dinonaktifkan di server ini.',
+        tone: 'warning',
       });
-      return;
+      return InteractionHelper.safeEditReply(interaction, {
+        embeds: [disabledEmbed],
+        flags: MessageFlags.Ephemeral,
+      });
     }
 
     const leaderboard = await getLeaderboard(client, interaction.guildId, 10);
@@ -35,15 +37,9 @@ export default {
       throw new PacilBotError(
         'No leaderboard data found',
         ErrorTypes.DATABASE,
-        'No level data found yet. Start chatting to gain XP!'
+        'Belum ada data aktivitas obrolan yang tercatat. Kirim pesan di channel untuk mulai mengumpulkan XP!'
       );
     }
-
-    const embed = pacilEmbed()
-      .setTitle('Level Leaderboard')
-      .setColor(PACIL_COLORS.success)
-      .setDescription("Top 10 most active members in this server:")
-      .setTimestamp();
 
     const leaderboardText = await Promise.all(
       leaderboard.map(async (user, index) => {
@@ -52,22 +48,23 @@ export default {
           const userMention = member?.user.toString() || `<@${user.userId}>`;
           const xpForNextLevel = getXpForLevel(user.level + 1);
 
-          let rankPrefix = `${index + 1}.`;
+          let rankPrefix = `\`#${(index + 1).toString().padStart(2, '0')}\``;
           if (index === 0) rankPrefix = '🥇';
           else if (index === 1) rankPrefix = '🥈';
           else if (index === 2) rankPrefix = '🥉';
-          else rankPrefix = `**${index + 1}.**`;
 
-          return `${rankPrefix} ${userMention} - Level ${user.level} (${user.xp}/${xpForNextLevel} XP)`;
+          return `${rankPrefix} ${userMention} — **Level ${user.level}** (\`${user.xp}/${xpForNextLevel} XP\`)`;
         } catch {
-          return `**${index + 1}.** Error loading user ${user.userId}`;
+          return `\`#${(index + 1).toString().padStart(2, '0')}\` <@${user.userId}> — Level ${user.level}`;
         }
       })
     );
 
-    embed.addFields({
-      name: 'Rankings',
-      value: leaderboardText.join('\n')
+    const embed = buildPacilEmbed({
+      title: 'Papan Peringkat Aktivitas Mahasiswa',
+      icon: '🏆',
+      description: `Berikut adalah 10 mahasiswa teraktif berdasarkan perolehan XP di **${interaction.guild.name}**:\n\n${leaderboardText.join('\n')}`,
+      tone: 'gold',
     });
 
     let files = [];

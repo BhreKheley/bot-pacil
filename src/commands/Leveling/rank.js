@@ -1,18 +1,19 @@
-import { pacilEmbed, PACIL_COLORS } from '../../ui/pacil.js';
+import { buildPacilEmbed } from '../../ui/pacil.js';
 import { SlashCommandBuilder, MessageFlags, AttachmentBuilder } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { getUserLevelData, getLevelingConfig, getXpForLevel } from '../../services/leveling/leveling.js';
 import { renderRankCard } from '../../utils/imageGenerator.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
+
 export default {
   data: new SlashCommandBuilder()
     .setName('rank')
-    .setDescription("Check your or another user's rank and level")
+    .setDescription('Lihat kartu profil rank dan progres level keaktifan mahasiswa')
     .addUserOption((option) =>
       option
         .setName('user')
-        .setDescription('The user to check the rank of')
+        .setDescription('Member yang ingin dicek rank-nya (default: dirimu)')
         .setRequired(false)
     )
     .setDMPermission(false),
@@ -23,15 +24,16 @@ export default {
 
     const levelingConfig = await getLevelingConfig(client, interaction.guildId);
     if (!levelingConfig?.enabled) {
-      await InteractionHelper.safeEditReply(interaction, {
-        embeds: [
-          pacilEmbed()
-            .setColor(PACIL_COLORS.gold)
-            .setDescription('The leveling system is currently disabled on this server.')
-        ],
-        flags: MessageFlags.Ephemeral
+      const disabledEmbed = buildPacilEmbed({
+        title: 'Sistem Leveling Nonaktif',
+        icon: '📊',
+        description: 'Sistem leveling saat ini sedang dinonaktifkan di server ini.',
+        tone: 'warning',
       });
-      return;
+      return InteractionHelper.safeEditReply(interaction, {
+        embeds: [disabledEmbed],
+        flags: MessageFlags.Ephemeral,
+      });
     }
 
     const targetUser = interaction.options.getUser('user') || interaction.user;
@@ -43,7 +45,7 @@ export default {
       throw new PacilBotError(
         `User ${targetUser.id} not found in guild`,
         ErrorTypes.USER_INPUT,
-        'Could not find the specified user in this server.'
+        'Member yang dimaksud tidak ditemukan di server ini.'
       );
     }
 
@@ -57,34 +59,36 @@ export default {
 
     const xpNeeded = getXpForLevel(safeUserData.level + 1);
     const progress = xpNeeded > 0 ? Math.floor((safeUserData.xp / xpNeeded) * 100) : 0;
-    const progressBar = createProgressBar(progress, 20);
+    const progressBar = createProgressBar(progress, 18);
 
-    const embed = pacilEmbed()
-      .setTitle(`${member.displayName}'s Rank`)
-      .setThumbnail(member.displayAvatarURL({ dynamic: true }))
-      .addFields(
+    const embed = buildPacilEmbed({
+      title: `Kartu Peringkat • ${member.displayName}`,
+      icon: '🎖️',
+      tone: 'gold',
+      thumbnail: member.displayAvatarURL({ dynamic: true, size: 256 }),
+      fields: [
         {
           name: 'Level',
-          value: safeUserData.level.toString(),
-          inline: true
+          value: `**${safeUserData.level}**`,
+          inline: true,
         },
         {
-          name: 'XP',
-          value: `${safeUserData.xp}/${xpNeeded}`,
-          inline: true
+          name: 'XP Saat Ini',
+          value: `\`${safeUserData.xp} / ${xpNeeded}\``,
+          inline: true,
         },
         {
           name: 'Total XP',
-          value: safeUserData.totalXp.toString(),
-          inline: true
+          value: `\`${safeUserData.totalXp}\``,
+          inline: true,
         },
         {
-          name: `Progress to Level ${safeUserData.level + 1}`,
-          value: `${progressBar} ${progress}%`
-        }
-      )
-      .setColor(PACIL_COLORS.success)
-      .setTimestamp();
+          name: `Progres Menuju Level ${safeUserData.level + 1}`,
+          value: `\`${progressBar}\` **${progress}%**`,
+          inline: false,
+        },
+      ],
+    });
 
     let files = [];
     try {

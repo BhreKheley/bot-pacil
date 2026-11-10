@@ -1,7 +1,6 @@
 import { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import { createEmbed, errorEmbed, successEmbed, infoEmbed, warningEmbed } from '../../utils/embeds.js';
+import { buildPacilEmbed } from '../../ui/pacil.js';
 import { logger } from '../../utils/logger.js';
-import { getColor } from '../../config/bot.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { botHasPermission } from '../../utils/permissionGuard.js';
@@ -109,10 +108,12 @@ export default {
             description += '\n*Klik reaksi emoji di bawah untuk memberikan suaramu!*';
         }
 
-        const embed = successEmbed(
-            `📊 ${isAnonymous ? 'Polling Anonim' : 'Polling'} Warga Pacil`,
-            description
-        );
+        const embed = buildPacilEmbed({
+            title: isAnonymous ? 'Polling Anonim Mahasiswa' : 'Polling Mahasiswa Fasilkom UI',
+            icon: '📊',
+            tone: 'gold',
+            description,
+        });
 
         const message = await interaction.channel.send({ embeds: [embed] });
 

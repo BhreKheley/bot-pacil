@@ -7,7 +7,8 @@ import { getColor } from '../../config/bot.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { replyUserError, ErrorTypes } from '../../utils/errorHandler.js';
 export default {
-    data: new SlashCommandBuilder()
+  register: false,
+  data: new SlashCommandBuilder()
     .setName("purge")
     .setDescription("Delete a specific amount of messages")
     .addIntegerOption((option) =>

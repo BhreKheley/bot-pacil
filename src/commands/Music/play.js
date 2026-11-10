@@ -3,6 +3,7 @@ import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { playQuery, replyMusicSuccess } from '../../services/music/musicActions.js';
 
 export default {
+    register: false,
     slashOnly: true,
     category: 'Music',
     data: new SlashCommandBuilder()

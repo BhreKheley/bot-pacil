@@ -205,8 +205,8 @@ export async function logEvent({
   channelId: overrideChannelId = null,
 }) {
   try {
-    const guild = client.guilds.cache.get(guildId) ||
-      await client.guilds.fetch(guildId).catch(() => null);
+    const guild = client?.guilds?.cache?.get(guildId) ||
+      (await client?.guilds?.fetch?.(guildId).catch(() => null));
 
     if (!guild) {
       logger.warn(`logEvent: Guild not found: ${guildId}`);

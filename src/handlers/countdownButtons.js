@@ -1,7 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, MessageFlags } from 'discord.js';
-import { successEmbed } from '../utils/embeds.js';
+import { buildPacilEmbed } from '../ui/pacil.js';
 import { logger } from '../utils/logger.js';
-
 import { replyUserError, ErrorTypes } from '../utils/errorHandler.js';
 function createControlButtons(countdownId, isPaused = false) {
     return new ActionRowBuilder().addComponents(
@@ -52,10 +51,12 @@ function startCountdown(countdownId, countdownData, activeCountdowns) {
             if (now - countdownData.lastUpdate >= minInterval) {
                 countdownData.lastUpdate = now;
 
-                const embed = successEmbed(
-                    `⏱️ ${countdownData.title}`,
-                    `Waktu tersisa: **${formatTime(Math.ceil(remaining / 1000))}**`,
-                );
+                const embed = buildPacilEmbed({
+                    title: `Hitung Mundur • ${countdownData.title}`,
+                    icon: '⏱️',
+                    tone: 'gold',
+                    description: `Waktu tersisa: **${formatTime(Math.ceil(remaining / 1000))}**`,
+                });
 
                 try {
                     await countdownData.message.edit({
@@ -75,10 +76,12 @@ function startCountdown(countdownId, countdownData, activeCountdowns) {
             if (remaining <= 0) {
                 clearInterval(countdownData.interval);
 
-                const finishedEmbed = successEmbed(
-                    `⏱️ ${countdownData.title}`,
-                    "Waktu hitung mundur telah selesai!",
-                );
+                const finishedEmbed = buildPacilEmbed({
+                    title: `Hitung Mundur Selesai • ${countdownData.title}`,
+                    icon: '🔔',
+                    tone: 'success',
+                    description: 'Waktu hitung mundur telah berakhir!',
+                });
 
                 await countdownData.message.edit({
                     embeds: [finishedEmbed],
@@ -166,10 +169,12 @@ async function countdownButtonHandler(interaction, client, args = []) {
             case "cancel":
                 clearInterval(countdownData.interval);
 
-                const embed = successEmbed(
-                    `⏱️ ${countdownData.title} (Dibatalkan)`,
-                    "Hitung mundur telah dibatalkan oleh pengguna.",
-                );
+                const embed = buildPacilEmbed({
+                    title: `Hitung Mundur Dibatalkan • ${countdownData.title}`,
+                    icon: '🛑',
+                    tone: 'error',
+                    description: 'Hitung mundur telah dibatalkan oleh pengguna.',
+                });
 
                 await countdownData.message.edit({
                     embeds: [embed],

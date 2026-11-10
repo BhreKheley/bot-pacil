@@ -4,6 +4,7 @@ import timeout from './modules/timeout.js';
 import untimeout from './modules/untimeout.js';
 
 export default composeCommand({
+  register: false,
   name: 'timeout',
   description: 'Beri atau cabut timeout member',
   category: 'moderation',

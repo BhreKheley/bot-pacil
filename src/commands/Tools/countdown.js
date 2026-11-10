@@ -1,5 +1,5 @@
 import { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import { successEmbed } from '../../utils/embeds.js';
+import { buildPacilEmbed } from '../../ui/pacil.js';
 import { logger } from '../../utils/logger.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
@@ -83,10 +83,12 @@ export default {
 
         const row = createControlButtons(countdownId);
 
-        const initialEmbed = successEmbed(
-            `⏱️ ${title}`,
-            `Waktu tersisa: **${formatTime(totalSeconds)}**\nDimulai oleh: ${interaction.user.toString()}`,
-        );
+        const initialEmbed = buildPacilEmbed({
+            title: `Hitung Mundur • ${title}`,
+            icon: '⏱️',
+            tone: 'gold',
+            description: `Waktu tersisa: **${formatTime(totalSeconds)}**\nDimulai oleh: ${interaction.user.toString()}`,
+        });
 
         const message = await interaction.channel.send({
             embeds: [initialEmbed],

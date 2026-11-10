@@ -1,6 +1,5 @@
-import { getColor } from '../../config/bot.js';
+import { buildPacilEmbed } from '../../ui/pacil.js';
 import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags } from 'discord.js';
-import { createEmbed } from '../../utils/embeds.js';
 import { getLevelingConfig, saveLevelingConfig } from '../../services/leveling/leveling.js';
 import { botHasPermission } from '../../utils/permissionGuard.js';
 import { PacilBotError, ErrorTypes, replyUserError } from '../../utils/errorHandler.js';
@@ -11,24 +10,24 @@ import levelDashboard from './modules/level_dashboard.js';
 export default {
     data: new SlashCommandBuilder()
         .setName('level')
-        .setDescription('Manage the leveling system')
+        .setDescription('Kelola sistem leveling dan reward keaktifan mahasiswa')
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
         .setDMPermission(false)
         .addSubcommand((subcommand) =>
             subcommand
                 .setName('setup')
-                .setDescription('Set up the leveling system — this also enables it')
+                .setDescription('Konfigurasi dan aktifkan sistem leveling')
                 .addChannelOption((option) =>
                     option
                         .setName('channel')
-                        .setDescription('Channel to send level-up notifications in')
+                        .setDescription('Channel pengumuman kenaikan level')
                         .addChannelTypes(ChannelType.GuildText)
                         .setRequired(true),
                 )
                 .addIntegerOption((option) =>
                     option
                         .setName('xp_min')
-                        .setDescription('Minimum XP awarded per message (default: 15)')
+                        .setDescription('XP minimum per pesan (default: 15)')
                         .setMinValue(1)
                         .setMaxValue(500)
                         .setRequired(false),
@@ -36,7 +35,7 @@ export default {
                 .addIntegerOption((option) =>
                     option
                         .setName('xp_max')
-                        .setDescription('Maximum XP awarded per message (default: 25)')
+                        .setDescription('XP maksimum per pesan (default: 25)')
                         .setMinValue(1)
                         .setMaxValue(500)
                         .setRequired(false),
@@ -45,7 +44,7 @@ export default {
                     option
                         .setName('message')
                         .setDescription(
-                            'Level-up message. Use {user} and {level} as placeholders (default provided)',
+                            'Pesan level up ({user} & {level} sebagai placeholder)',
                         )
                         .setMaxLength(500)
                         .setRequired(false),
@@ -53,7 +52,7 @@ export default {
                 .addIntegerOption((option) =>
                     option
                         .setName('xp_cooldown')
-                        .setDescription('Seconds between XP grants per user (default: 60)')
+                        .setDescription('Cooldown perolehan XP dalam detik (default: 60)')
                         .setMinValue(0)
                         .setMaxValue(3600)
                         .setRequired(false),
@@ -62,7 +61,7 @@ export default {
         .addSubcommand((subcommand) =>
             subcommand
                 .setName('dashboard')
-                .setDescription('Open the interactive leveling configuration dashboard'),
+                .setDescription('Buka panel interaktif pengaturan leveling'),
         )
         .addSubcommand((subcommand) =>
             subcommand
@@ -94,7 +93,7 @@ export default {
         if (!deferred) return;
 
         if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-            return await replyUserError(interaction, { type: ErrorTypes.PERMISSION, message: 'You need the **Manage Server** permission to use this command.' });
+            return await replyUserError(interaction, { type: ErrorTypes.PERMISSION, message: 'Kamu membutuhkan izin **Manage Server** untuk mengelola command ini.' });
         }
 
         const subcommand = interaction.options.getSubcommand();
@@ -124,25 +123,25 @@ export default {
             const xpMax = interaction.options.getInteger('xp_max') ?? 25;
             const message =
                 interaction.options.getString('message') ??
-                '{user} has leveled up to level {level}!';
+                'Selamat {user}! Kamu telah naik ke level **{level}**.';
             const xpCooldown = interaction.options.getInteger('xp_cooldown') ?? 60;
 
             if (xpMin > xpMax) {
-                return await replyUserError(interaction, { type: ErrorTypes.VALIDATION, message: `Minimum XP (**${xpMin}**) cannot be greater than maximum XP (**${xpMax}**).` });
+                return await replyUserError(interaction, { type: ErrorTypes.VALIDATION, message: `XP minimum (**${xpMin}**) tidak boleh lebih besar dari XP maksimum (**${xpMax}**).` });
             }
 
             if (!botHasPermission(channel, ['SendMessages', 'EmbedLinks'])) {
                 throw new PacilBotError(
                     'Bot missing permissions in the specified channel',
                     ErrorTypes.PERMISSION,
-                    `I need **SendMessages** and **EmbedLinks** permissions in ${channel} to send level-up notifications.`,
+                    `Bot membutuhkan izin **SendMessages** dan **EmbedLinks** di ${channel} untuk mengirim notifikasi level up.`,
                 );
             }
 
             const existingConfig = await getLevelingConfig(client, interaction.guildId);
 
             if (existingConfig.configured) {
-                return await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: `The leveling system is already set up on this server (level-up notifications go to <#${existingConfig.levelUpChannel}>).\n\nUse \`/level dashboard\` to adjust any settings.` });
+                return await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: `Sistem leveling sudah terpasang di server ini (notifikasi dialirkan ke <#${existingConfig.levelUpChannel}>).\n\nGunakan \`/pacilsetup\` atau \`/level dashboard\` untuk menyesuaikan pengaturan.` });
             }
 
             const newConfig = {
@@ -166,20 +165,21 @@ export default {
                 userId: interaction.user.id,
             });
 
-            return await InteractionHelper.safeEditReply(interaction, {
-                embeds: [
-                    createEmbed({
-                        title: 'Leveling System Set Up',
-                        description:
-                            `The leveling system is now **enabled** and ready to go.\n\n` +
-                            `**Level-up Channel:** ${channel}\n` +
-                            `**XP per Message:** ${xpMin} – ${xpMax}\n` +
-                            `**XP Cooldown:** ${xpCooldown}s\n` +
-                            `**Level-up Message:** \`${message}\`\n\n` +
-                            `Use \`/level dashboard\` to adjust any of these settings at any time.`,
-                        color: 'success',
-                    }),
+            const embed = buildPacilEmbed({
+                title: 'Sistem Leveling Berhasil Diaktifkan',
+                icon: '📈',
+                tone: 'success',
+                description: 'Sistem perolehan XP dan level keaktifan mahasiswa kini telah siap digunakan.',
+                fields: [
+                    { name: 'Channel Notifikasi', value: channel.toString(), inline: true },
+                    { name: 'Rentang XP per Pesan', value: `${xpMin} – ${xpMax} XP`, inline: true },
+                    { name: 'Cooldown Pesan', value: `${xpCooldown} detik`, inline: true },
+                    { name: 'Format Pesan Level Up', value: `\`${message}\``, inline: false },
                 ],
+            });
+
+            return await InteractionHelper.safeEditReply(interaction, {
+                embeds: [embed],
             });
         }
     },

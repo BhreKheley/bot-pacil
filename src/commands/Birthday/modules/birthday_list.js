@@ -1,6 +1,8 @@
+import { AttachmentBuilder } from 'discord.js';
 import { pacilEmbed, PACIL_COLORS } from '../../../ui/pacil.js';
 import { getAllBirthdays } from '../../../services/birthdayService.js';
 import { deleteBirthday } from '../../../utils/database.js';
+import { getCachedGuideCard, renderBirthdayGuideCard } from '../../../utils/imageGenerator.js';
 import { logger } from '../../../utils/logger.js';
 import { InteractionHelper } from '../../../utils/interactionHelper.js';
 
@@ -44,13 +46,27 @@ export default {
             }
         }
 
+        let files = [];
+        try {
+            const guideBuffer = await getCachedGuideCard('birthday-guide-card', () =>
+                renderBirthdayGuideCard({ guildName: interaction.guild.name })
+            );
+            if (guideBuffer) {
+                files.push(new AttachmentBuilder(guideBuffer, { name: 'birthday-guide.png' }));
+            }
+        } catch (err) {
+            logger.debug('Failed to render birthday guide card:', err?.message);
+        }
+
         if (displayIndex === 0) {
             const embed = pacilEmbed()
                 .setColor(PACIL_COLORS.gold)
                 .setTitle('Daftar Ulang Tahun Warga Pacil')
                 .setDescription('Belum ada data ulang tahun dari member yang aktif saat ini.');
+            if (files.length) embed.setImage('attachment://birthday-guide.png');
             return await InteractionHelper.safeEditReply(interaction, {
-                embeds: [embed]
+                embeds: [embed],
+                files,
             });
         }
 
@@ -58,9 +74,11 @@ export default {
             .setColor(PACIL_COLORS.gold)
             .setTitle('Daftar Ulang Tahun Warga Pacil')
             .setDescription(`Berikut adalah daftar hari ulang tahun mahasiswa dan warga di **${interaction.guild.name}**:\n\n${birthdayList}\n*Total terdaftar: **${displayIndex} warga***`);
+        if (files.length) embed.setImage('attachment://birthday-guide.png');
 
         await InteractionHelper.safeEditReply(interaction, {
-            embeds: [embed]
+            embeds: [embed],
+            files,
         });
 
         logger.info('Birthday list retrieved successfully', {

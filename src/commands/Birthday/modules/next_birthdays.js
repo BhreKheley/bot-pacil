@@ -1,6 +1,8 @@
+import { AttachmentBuilder } from 'discord.js';
 import { pacilEmbed, PACIL_COLORS } from '../../../ui/pacil.js';
 import { getUpcomingBirthdays } from '../../../services/birthdayService.js';
 import { deleteBirthday } from '../../../utils/database.js';
+import { getCachedGuideCard, renderBirthdayGuideCard } from '../../../utils/imageGenerator.js';
 import { logger } from '../../../utils/logger.js';
 import { InteractionHelper } from '../../../utils/interactionHelper.js';
 
@@ -65,8 +67,22 @@ export default {
             .setTitle('Ulang Tahun Warga Terdekat')
             .setDescription(`Berikut adalah jadwal ulang tahun terdekat di **${interaction.guild.name}**:\n\n${listText}`);
 
+        let files = [];
+        try {
+            const guideBuffer = await getCachedGuideCard('birthday-guide-card', () =>
+                renderBirthdayGuideCard({ guildName: interaction.guild.name })
+            );
+            if (guideBuffer) {
+                files.push(new AttachmentBuilder(guideBuffer, { name: 'birthday-guide.png' }));
+                embed.setImage('attachment://birthday-guide.png');
+            }
+        } catch (err) {
+            logger.debug('Failed to render birthday guide card:', err?.message);
+        }
+
         await InteractionHelper.safeEditReply(interaction, {
-            embeds: [embed]
+            embeds: [embed],
+            files,
         });
 
         logger.info('Next birthdays retrieved successfully', {

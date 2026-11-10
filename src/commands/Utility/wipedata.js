@@ -1,39 +1,42 @@
 import { SlashCommandBuilder, MessageFlags } from 'discord.js';
-import { createEmbed, errorEmbed, warningEmbed } from '../../utils/embeds.js';
+import { buildPacilEmbed } from '../../ui/pacil.js';
 import { getConfirmationButtons } from '../../utils/components.js';
 import { logger } from '../../utils/logger.js';
-
 import { InteractionHelper } from '../../utils/interactionHelper.js';
+
 export default {
     slashOnly: true,
     data: new SlashCommandBuilder()
         .setName('wipedata')
-        .setDescription('Delete all your personal data from the bot (irreversible)'),
+        .setDescription('Hapus seluruh data pribadi milikmu dari database bot (tidak dapat dibatalkan)'),
 
     async execute(interaction, guildConfig, client) {
         const warningMessage = 
-            `⚠️ **THIS ACTION IS IRREVERSIBLE!** ⚠️\n\n` +
-            `This will permanently delete **ALL** your data from this server including:\n` +
-            `• 📊 Levels and XP\n` +
-            `• 🗃️ Data lama dari fitur yang sudah dihapus\n` +
-            `• 🎂 Birthday information\n` +
-            `• 🔢 Counter data\n` +
-            `• 📋 All other personal data\n\n` +
-            `**This cannot be undone. Are you absolutely sure?**`;
+            `**PERINGATAN: TINDAKAN INI PERMANEN DAN TIDAK DAPAT DIBATALKAN.**\n\n` +
+            `Tindakan ini akan menghapus seluruh data yang tercatat atas akunmu di server ini:\n` +
+            `• Level dan akumulasi XP\n` +
+            `• Tanggal ulang tahun terdaftar\n` +
+            `• Profil data personal lainnya\n\n` +
+            `Apakah kamu yakin ingin melanjutkan penghapusan data?`;
 
-        const embed = warningEmbed('Wipe All Data', warningMessage);
+        const embed = buildPacilEmbed({
+            title: 'Konfirmasi Penghapusan Data Pribadi',
+            icon: '⚠️',
+            description: warningMessage,
+            tone: 'error',
+        });
 
         const confirmButtons = getConfirmationButtons('wipedata');
 
         await InteractionHelper.safeReply(interaction, {
             embeds: [embed],
             components: [confirmButtons],
-            flags: MessageFlags.Ephemeral
+            flags: MessageFlags.Ephemeral,
         });
 
         logger.info(`Wipedata command executed - confirmation prompt shown`, {
             userId: interaction.user.id,
-            guildId: interaction.guildId
+            guildId: interaction.guildId,
         });
-    }
+    },
 };

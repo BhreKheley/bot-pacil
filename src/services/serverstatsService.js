@@ -75,8 +75,10 @@ export async function getGuildCounterStats(guild) {
     }
   }
 
-  const botCount = memberCollection.filter((member) => member.user.bot).size;
-  const totalCount = typeof guild.memberCount === 'number' ? guild.memberCount : memberCollection.size;
+  const botCount = typeof memberCollection?.filter === 'function'
+    ? memberCollection.filter((member) => member?.user?.bot).size
+    : [...(memberCollection?.values?.() || [])].filter((member) => member?.user?.bot).length;
+  const totalCount = typeof guild.memberCount === 'number' ? guild.memberCount : (memberCollection?.size ?? 0);
   const humanCount = Math.max(totalCount - botCount, 0);
 
   return {

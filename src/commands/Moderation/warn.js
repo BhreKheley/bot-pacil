@@ -4,6 +4,7 @@ import warn from './modules/warn.js';
 import warnings from './modules/warnings.js';
 
 export default composeCommand({
+  register: false,
   name: 'warn',
   description: 'Beri peringatan atau lihat riwayat peringatan member',
   category: 'moderation',

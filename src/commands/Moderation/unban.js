@@ -6,6 +6,7 @@ import { replyUserError, ErrorTypes } from '../../utils/errorHandler.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName("unban")
         .setDescription("Unban a user from the server")
