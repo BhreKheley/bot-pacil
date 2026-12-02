@@ -11,11 +11,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
-RUN npm ci --omit=dev
+COPY --chown=node:node package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY . .
+COPY --chown=node:node . .
+
+# Jalan sebagai user biasa, bukan root. Folder logs harus bisa ditulis oleh user ini.
+RUN mkdir -p logs && chown node:node logs
+USER node
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["node", "src/app.js"]

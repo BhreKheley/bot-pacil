@@ -145,12 +145,14 @@ Hal yang harus dijaga di setiap fase:
 Sudah dikerjakan:
 
 - XSS di halaman hasil SSO (`src/web/ssoRoutes.js`). Semua nilai dinamis sekarang di-escape.
+- `SSO_STATE_SECRET` tidak lagi memakai `DISCORD_TOKEN` atau string tetap sebagai cadangan. Bila kosong, bot memakai secret acak per proses dan menulis peringatan di log.
+- URL callback SSO memakai `PUBLIC_URL` bila diisi, tidak lagi bergantung pada header `Host` dari klien.
+- Deploy Docker: container bot jalan sebagai user non-root, port 3000 hanya terbuka untuk VPS itu sendiri, password database wajib diisi, dan HTTPS lewat Caddy (`docker compose --profile https`).
 
 Belum dikerjakan:
 
-1. `src/services/ssoUiService.js` memakai `DISCORD_TOKEN` atau string tetap sebagai cadangan `SSO_STATE_SECRET`. Seharusnya bot menolak menyalakan route SSO bila `SSO_STATE_SECRET` kosong.
-2. `VERIFIED_NPM_REGISTRY` hanya disimpan di memori. Pengecekan satu NPM untuk satu akun hilang setiap kali bot restart. Pindahkan ke database.
-3. `lavalink/nodes.json` berisi password node Lavalink dan ikut masuk repo. Pindahkan ke environment.
+1. `VERIFIED_NPM_REGISTRY` hanya disimpan di memori. Pengecekan satu NPM untuk satu akun hilang setiap kali bot restart. Pindahkan ke database.
+2. `lavalink/nodes.json` berisi password node Lavalink dan ikut masuk repo. Pindahkan ke environment.
 
 ## 9. Sudah dikerjakan
 

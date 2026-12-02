@@ -17,6 +17,9 @@ export function createSsoRouter(client) {
    * Helper to resolve the public base URL of the bot's web server.
    */
   function getBaseUrl(req) {
+    // PUBLIC_URL (mis. https://bot.contoh.id) menang agar URL callback ke SSO UI tidak
+    // bergantung pada header Host yang dikirim klien.
+    if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
     const host = req.get('host');
     const proto = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
     return `${proto}://${host}`;

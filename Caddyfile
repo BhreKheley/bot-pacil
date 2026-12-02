@@ -1,0 +1,7 @@
+# Reverse proxy HTTPS untuk halaman verifikasi SSO UI.
+# Caddy mengambil sertifikat Let's Encrypt otomatis untuk {$DOMAIN}.
+# Syarat: record DNS A untuk DOMAIN mengarah ke IP VPS, dan port 80 + 443 terbuka.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy bot:3000
+}

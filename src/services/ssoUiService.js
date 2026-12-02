@@ -12,8 +12,14 @@ export const CAS_CONFIG = {
   logoutUrl: 'https://sso.ui.ac.id/cas2/logout',
 };
 
-// Secret used for HMAC state signing (uses env or stable fallback for current process session)
-const STATE_SECRET = process.env.SSO_STATE_SECRET || process.env.DISCORD_TOKEN || 'pacil-sso-state-secret-2026';
+// Secret untuk tanda tangan HMAC pada parameter state SSO.
+// Wajib diisi lewat SSO_STATE_SECRET di produksi. Bila kosong, bot membuat secret acak
+// per proses (bukan token Discord dan bukan string tetap), sehingga tautan verifikasi
+// yang belum dipakai menjadi tidak valid setelah bot restart.
+const STATE_SECRET = process.env.SSO_STATE_SECRET || crypto.randomBytes(32).toString('hex');
+if (!process.env.SSO_STATE_SECRET) {
+  logger.warn('SSO_STATE_SECRET belum diisi; memakai secret acak sementara. Isi di .env untuk produksi.');
+}
 const STATE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 // In-memory or database map for verified NPMs to prevent multi-account abuse

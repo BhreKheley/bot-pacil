@@ -27,21 +27,105 @@ Jangan pernah menaruh `.env` di GitHub.
 
 Komputer pribadi yang mati/sleep berarti bot ikut mati. Pilihan, dari yang paling stabil:
 
-### A. VPS (disarankan)
-Bisa VPS murah atau Oracle Cloud "Always Free" (ketersediaannya berubah-ubah, cek langsung). Pakai Ubuntu, lalu:
+### A. VPS + Docker (disarankan)
+
+Bot, database, dan HTTPS untuk verifikasi SSO UI jalan di satu VPS. Semua container restart otomatis (`unless-stopped`), termasuk setelah VPS reboot.
+
+**Yang perlu disiapkan**
+
+- VPS Ubuntu 22.04/24.04, minimal 1 vCPU dan 1 GB RAM (2 GB lebih lega). Bisa VPS lokal murah atau Oracle Cloud "Always Free" (ketersediaannya berubah-ubah, cek langsung).
+- Domain atau subdomain, misalnya `bot.contoh.id`, dengan record DNS **A** yang mengarah ke IP VPS. Ini wajib untuk verifikasi SSO UI, karena SSO UI hanya mengembalikan pengguna ke alamat HTTPS.
+- Token bot, Client ID, dan Server ID dari Discord Developer Portal.
+
+**1. Siapkan VPS** (login sebagai user biasa dengan sudo)
 
 ```bash
-sudo apt update && sudo apt install -y docker.io docker-compose-plugin git
-git clone https://github.com/BhreKheley/bot-pacil.git && cd bot-pacil
-git checkout refactor/pacil-overhaul-v3
-cp .env.example .env && nano .env      # isi DISCORD_TOKEN, CLIENT_ID, GUILD_ID
-docker compose up -d --build           # bot + Postgres sendiri, otomatis restart
-docker compose logs -f bot             # lihat log
+sudo apt update && sudo apt upgrade -y
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER && newgrp docker
+
+# Firewall: hanya SSH, HTTP, dan HTTPS yang terbuka.
+sudo ufw allow OpenSSH
+sudo ufw allow 80,443/tcp
+sudo ufw --force enable
 ```
 
-`docker compose` sudah menyertakan Postgres dan restart policy `unless-stopped`, jadi di VPS kamu **tidak perlu** repot setup database luar. Update bot cukup: `git pull && docker compose up -d --build`.
+**2. Ambil kode**
 
-Catatan data lama: nama database default tetap `titanbot` supaya data produksi lama tidak hilang. Instalasi baru boleh memakai `POSTGRES_DB=pacilbot` di `.env`.
+```bash
+git clone https://github.com/BhreKheley/bot-pacil.git
+cd bot-pacil
+git checkout pacil-redesign        # ganti ke main setelah branch ini digabung
+```
+
+**3. Isi `.env`**
+
+```bash
+cp .env.example .env
+openssl rand -hex 24               # salin hasilnya untuk POSTGRES_PASSWORD
+openssl rand -hex 32               # salin hasilnya untuk SSO_STATE_SECRET
+nano .env
+```
+
+Yang wajib diisi:
+
+| Variabel | Isi |
+|---|---|
+| `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` | dari Discord Developer Portal |
+| `POSTGRES_PASSWORD` | hasil `openssl rand -hex 24` |
+| `POSTGRES_DB`, `POSTGRES_USER` | `pacilbot` untuk instalasi baru |
+| `DOMAIN` | `bot.contoh.id` (tanpa `https://`) |
+| `PUBLIC_URL` | `https://bot.contoh.id` |
+| `SSO_STATE_SECRET` | hasil `openssl rand -hex 32` |
+
+Baris `POSTGRES_URL` dan `POSTGRES_HOST` di `.env` tidak perlu diubah, karena `docker-compose.yml` sudah mengarahkannya ke container database.
+
+**4. Jalankan**
+
+```bash
+docker compose --profile https up -d --build
+docker compose ps                   # bot harus "healthy" setelah ±1 menit
+docker compose logs -f bot          # Ctrl+C untuk keluar dari log
+```
+
+Cek `https://bot.contoh.id/health` di browser. Kalau muncul status OK, HTTPS dan bot sudah jalan. Caddy mengambil sertifikat HTTPS otomatis saat pertama kali diakses.
+
+Kalau belum punya domain, jalankan tanpa HTTPS dulu dengan `docker compose up -d --build`. Bot tetap online di Discord, tetapi verifikasi SSO UI belum bisa dipakai.
+
+**5. Update bot**
+
+```bash
+cd ~/bot-pacil
+git pull
+docker compose --profile https up -d --build
+```
+
+Data database aman, karena tersimpan di volume `postgres_data`.
+
+**6. Backup database harian**
+
+```bash
+mkdir -p ~/backups
+crontab -e
+```
+
+Tambahkan baris ini (backup jam 03.00, simpan 14 hari):
+
+```cron
+0 3 * * * cd ~/bot-pacil && docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > ~/backups/pacilbot-$(date +\%F).sql.gz && find ~/backups -name 'pacilbot-*.sql.gz' -mtime +14 -delete
+```
+
+Pulihkan dari backup:
+
+```bash
+gunzip -c ~/backups/pacilbot-2026-12-01.sql.gz | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```
+
+Simpan salinan backup di luar VPS juga (misalnya unduh berkala), supaya data tidak hilang kalau VPS rusak.
+
+**Musik.** Secara default bot memakai node Lavalink publik dari `lavalink/nodes.json`. Untuk Lavalink sendiri, tambahkan `--profile local-lavalink` dan isi `LAVALINK_NODES` di `.env`. Lavalink butuh RAM tambahan sekitar 512 MB.
+
+**Data lama.** Nama database default tetap `titanbot`, supaya deploy lama tidak kehilangan data. Deploy lama yang dulu tidak mengisi `POSTGRES_PASSWORD` memakai password `password`. Isi nilai itu di `.env` agar bot tetap bisa masuk ke database lama, lalu ganti password database-nya.
 
 ### B. Tanpa Docker (VPS atau PC yang selalu hidup)
 Pakai Node 20+ dan pm2:
@@ -59,7 +143,7 @@ Database di mode ini pakai Postgres online (bagian 1).
 Banyak platform gratis yang menidurkan aplikasi atau menghapus paket gratisnya (seperti trial Railway kamu). Kalau mau coba, pastikan paketnya tidak tidur dan mendukung proses Node yang jalan terus, lalu isi variabel `.env` di dasbornya (jangan upload file `.env`).
 
 ## 3. Cek kesehatan
-Bot membuka `http://HOST:3000/health` dan `/ready`; bisa dipasang di UptimeRobot atau dipakai healthcheck platform.
+Bot membuka `/health` dan `/ready`. Di VPS dengan profil `https`, alamatnya `https://DOMAIN/health`; pasang di UptimeRobot (gratis) supaya kamu dapat notifikasi kalau bot mati. Port 3000 hanya bisa diakses dari VPS itu sendiri.
 
 ## Batas 100 command
-Discord membatasi 100 slash command global. Command yang tidak dipakai bisa dimatikan dengan `register: false` di file command-nya (contoh: `src/commands/Core/uptime.js`).
+Discord membatasi 100 slash command global. Command yang tidak dipakai bisa dimatikan dengan `register: false` di file command-nya (contoh: `src/commands/Music/play.js`).
