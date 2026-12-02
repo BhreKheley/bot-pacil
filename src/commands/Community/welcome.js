@@ -3,7 +3,9 @@ import { renderWelcomeSubPanel } from '../../ui/panels/welcomeSubPanel.js';
 import { buildWelcomeEmbed } from '../../services/welcomeService.js';
 import { getWelcomeConfig } from '../../utils/database.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('welcome')
     .setDescription('Lihat sambutan selamat datang atau buka konfigurasi Welcome System')

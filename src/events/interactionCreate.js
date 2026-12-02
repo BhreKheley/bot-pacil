@@ -90,12 +90,15 @@ export default {
               );
             }
 
-            if (!isCommandCategoryEnabled(command.category)) {
+            // Command gabungan (/kelola, /pacil, ...) memakai kategori modul asal subcommand-nya.
+            const commandCategory = command.resolveCategory?.(interaction) ?? command.category;
+
+            if (!isCommandCategoryEnabled(commandCategory)) {
               throw createError(
-                `Feature disabled for category ${command.category}`,
+                `Feature disabled for category ${commandCategory}`,
                 ErrorTypes.CONFIGURATION,
                 getBotMessage('commandDisabled'),
-                withTraceContext({ commandName: interaction.commandName, category: command.category }, interactionTraceContext)
+                withTraceContext({ commandName: interaction.commandName, category: commandCategory }, interactionTraceContext)
               );
             }
 
@@ -143,11 +146,11 @@ export default {
             }
 
             // Command availability check (status indicator, maintenance, or disabled)
-            const statusCheck = await isCommandAvailable(client, accessKey, interaction.guildId, command.category);
+            const statusCheck = await isCommandAvailable(client, accessKey, interaction.guildId, commandCategory);
             if (!statusCheck.allowed && !isBotOwner(interaction.user.id)) {
               const closedEmbed = createEmbed({
                 title: `${statusCheck.icon || '🔴'} Command Sedang Ditutup / Maintenance`,
-                description: `Waduh warga Pacil, command \`/${accessKey}\` saat ini **tidak dapat digunakan**.\n\n**Status / Keterangan:**\n> ${statusCheck.reason}\n\n*Gunakan </help:0> untuk melihat daftar command yang aktif atau cek </status:0>.*`,
+                description: `Waduh warga Pacil, command \`/${accessKey}\` saat ini **tidak dapat digunakan**.\n\n**Status / Keterangan:**\n> ${statusCheck.reason}\n\n*Gunakan \`/pacil bantuan\` untuk melihat daftar command yang aktif atau cek \`/pacil status\`.*`,
                 color: 'error',
                 footer: { text: 'Pacil Baik • Fasilkom UI' }
               });

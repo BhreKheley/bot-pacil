@@ -10,7 +10,9 @@ const activeCountdowns = new Map();
 
 export { activeCountdowns };
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName("countdown")
         .setDescription("Mulai timer hitung mundur interaktif")

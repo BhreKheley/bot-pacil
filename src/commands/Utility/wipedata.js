@@ -4,7 +4,9 @@ import { getConfirmationButtons } from '../../utils/components.js';
 import { logger } from '../../utils/logger.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     slashOnly: true,
     data: new SlashCommandBuilder()
         .setName('wipedata')

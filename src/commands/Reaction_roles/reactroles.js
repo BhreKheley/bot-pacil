@@ -23,7 +23,9 @@ function truncateText(value, maxLength) {
     return text.length > maxLength ? text.substring(0, maxLength) : text;
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName('reactroles')
         .setDescription('Manage reaction role assignments')
@@ -99,7 +101,6 @@ export default {
     },
 
     async autocomplete(interaction) {
-        if (interaction.commandName !== 'reactroles') return;
         if (interaction.options.getSubcommand() !== 'dashboard') return;
 
         // Autocomplete must respond within 3s. Build choices from stored panel data and
@@ -576,7 +577,7 @@ async function handleDashboard(interaction, selectedPanelId) {
         throw createError(
             'No panels',
             ErrorTypes.CONFIGURATION,
-            'No reaction role panels found. Use `/reactroles setup` first.',
+            'No reaction role panels found. Use `/kelola reaksi setup` first.',
         );
     }
 
@@ -935,7 +936,7 @@ async function handleRemoveRole(selectInteraction, rootInteraction, panelData, p
                     embeds: [
                         pacilEmbed()
                             .setTitle('Reaction Roles Dashboard')
-                            .setDescription('No panels remain. Use `/reactroles setup` to create one.')
+                            .setDescription('No panels remain. Use `/kelola reaksi setup` to create one.')
                             .setColor(getColor('info')),
                     ],
                     components: [],
@@ -947,7 +948,7 @@ async function handleRemoveRole(selectInteraction, rootInteraction, panelData, p
                     embeds: [
                         pacilEmbed()
                             .setTitle('Reaction Roles Dashboard')
-                            .setDescription('Panel deleted. Run `/reactroles dashboard` to manage another panel.')
+                            .setDescription('Panel deleted. Run `/kelola reaksi dashboard` to manage another panel.')
                             .setColor(getColor('success')),
                     ],
                     components: [],
@@ -1076,7 +1077,7 @@ async function handleDeletePanel(btnInteraction, rootInteraction, panelData, pan
             embeds: [
                 pacilEmbed()
                     .setTitle('Reaction Roles Dashboard')
-                    .setDescription('No panels remain. Use `/reactroles setup` to create one.')
+                    .setDescription('No panels remain. Use `/kelola reaksi setup` to create one.')
                     .setColor(getColor('info')),
             ],
             components: [],
@@ -1087,7 +1088,7 @@ async function handleDeletePanel(btnInteraction, rootInteraction, panelData, pan
             embeds: [
                 pacilEmbed()
                     .setTitle('Reaction Roles Dashboard')
-                    .setDescription('Panel deleted. Run `/reactroles dashboard` to manage another panel.')
+                    .setDescription('Panel deleted. Run `/kelola reaksi dashboard` to manage another panel.')
                     .setColor(getColor('success')),
             ],
             components: [],

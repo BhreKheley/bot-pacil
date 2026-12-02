@@ -41,8 +41,8 @@ Masalah utamanya ada di lapisan command, bukan di lapisan service:
                 ┌──────────────────────────────────────────────┐
    Admin  ────► │ /pacilsetup  (hub panel, satu-satunya config) │
                 └──────────────────────────────────────────────┘
-   Moderator ─► /mod      Admin ─► /umumkan
-   Member ────► /pacil  /verify  /menfess  /level  /musik  /tiket
+   Pengurus ──► /kelola  /umumkan      Moderator ─► /mod      Staff tiket ─► /tiket
+   Member ────► /pacil  /verify  /menfess  /level  /musik
                 /circle /ultah   /acara    /booster
 
    Semua command ─► services/* (tidak berubah) ─► ui/pacil.js ─► database
@@ -54,34 +54,37 @@ Lapisan service tidak perlu dirombak. Perubahan dilakukan di:
 2. `src/ui/panels/*`: memindahkan semua konfigurasi yang masih berupa subcommand ke panel `/pacilsetup`.
 3. `src/services/commandPolicyService.js`: memindahkan izin per command yang tersimpan di database dari nama lama ke nama baru (lihat bagian 7).
 
-## 4. Peta command: 40 menjadi 13
+## 4. Peta command: 40 menjadi 14
 
-### Admin dan moderator
+Status: sudah diterapkan. Daftar lengkapnya ada di README bagian "Daftar command".
 
-| Command baru | Isi | Menggantikan |
+| Command | Untuk | Menggantikan |
 |---|---|---|
-| `/pacilsetup` | Semua panel konfigurasi: welcome, verifikasi dan role angkatan, tiket, logging, Join to Create, sticky, reaction role, server stats, ulang tahun, leveling, menfess, panduan, daftar staff, izin command, data dan privasi | `/welcome`, `/logging`, `/jointocreate`, `/verification`, `/serverstats`, `/reactroles`, `/channel` (sticky), `/commands`, `/guide`, `/staff`, `/wipedata`, serta subcommand `setup`/`configure`/`setchannel` di `/ticket`, `/level`, `/birthday`, `/confession` |
-| `/mod` | `timeout`, `kick`, `ban`, `unban`, `warn`, `warnings`, `purge`, `kasus` (riwayat), `menfess` (telusuri pengirim menfess) | `/ban`, `/kick`, `/timeout`, `/unban`, `/warn`, `/purge`, `/confession lookup` |
-| `/umumkan` | Membuat pengumuman berdesain: judul, isi, warna, channel, dan editor embed lanjutan | `/embedbuilder`. README menyebut `/say`, tetapi command itu tidak ada di kode. |
+| `/pacilsetup` | Administrator | tetap, dashboard semua pengaturan |
+| `/kelola` | Pengurus | `/ticket` (setup, deploy, dashboard), `/verification`, `/level` (pengaturan), `/logging`, `/reactroles`, `/serverstats`, `/jointocreate`, `/sticky`, `/commands`, `/confession` (pengaturan), `/giveaway`, subcommand `setchannel` di `/birthday` dan `/report`, subcommand `panel` di `/circle`, `/staff`, `/customrole`, dan `test` di `/boosthall` |
+| `/mod` | Moderator | `/ban`, `/kick`, `/timeout`, `/unban`, `/warn`, `/purge`, `/confession lookup` |
+| `/tiket` | Staff tiket | `/ticket claim`, `close`, `priority` |
+| `/umumkan` | Pengurus | `/embedbuilder` |
+| `/pacil` | Semua | `/help`, `/status`, `/info`, `/report file`, `/apply`, `/staff view`, `/welcome`, `/guide`, `/wipedata` |
+| `/verify` | Semua | tetap |
+| `/menfess` | Semua | `/confession send` |
+| `/level` | Semua | `/rank`, `/leaderboard` |
+| `/musik` | Semua | `/music`, `/play` |
+| `/ultah` | Semua | `/birthday` |
+| `/circle` | Semua | `/circle` tanpa `panel` |
+| `/acara` | Semua | `/poll`, `/countdown` |
+| `/booster` | Server Booster | `/customrole info`, `/boosthall view` |
 
-### Member
+Perbedaan dari rancangan awal: pengaturan yang belum punya panel di `/pacilsetup` (logging, reaction role, giveaway, dan lainnya) tidak dibuatkan panel baru. Pengaturan itu dikumpulkan di `/kelola`, sehingga pengurus tetap punya satu tempat untuk mengetik pengaturan, dan `/pacilsetup` tetap menjadi tempat untuk klik.
 
-| Command baru | Isi | Menggantikan |
-|---|---|---|
-| `/pacil` | `bantuan`, `profil` (info user, level, angkatan), `server`, `status`, `lapor`, `daftar` | `/help`, `/info`, `/status`, `/rank`, `/report`, `/apply` |
-| `/verify` | Verifikasi SSO UI | tetap |
-| `/menfess` | Kirim menfess. Tombol Balas tetap ada di pesan menfess | `/confession send` |
-| `/level` | `rank`, `top` | `/rank`, `/leaderboard`, subcommand member di `/level` |
-| `/musik` | `putar`, `antrian`, `lewati`, `stop`, dan kontrol lain lewat tombol player | `/music`, `/play` |
-| `/tiket` | `buka`, `tutup` | subcommand member di `/ticket` |
-| `/circle` | Tetap, tanpa subcommand `panel` (pindah ke `/pacilsetup`) | `/circle` |
-| `/ultah` | `atur`, `lihat`, `daftar`, `terdekat` | subcommand member di `/birthday` |
-| `/acara` | `polling`, `giveaway`, `hitung-mundur` | `/poll`, `/giveaway`, `/countdown` |
-| `/booster` | `role` (custom role), `hall` | `/customrole`, `/boosthall` |
+Cara kerjanya (`src/utils/compositeCommand.js`):
 
-Batas Discord tetap aman: maksimal 25 subcommand per command, dan `/pacilsetup` memakai satu select menu berisi paling banyak 25 pilihan.
-
-**Nama command.** Rancangan ini memakai nama Bahasa Indonesia untuk command member. Kalau ingin tetap memakai nama Inggris, peta di atas tetap berlaku, hanya namanya yang berbeda.
+- File command lama tetap ada dan tetap memegang logikanya, tetapi diberi `register: false` sehingga tidak didaftarkan sendiri.
+- Command baru menyusun ulang subcommand dari modul lama. Saat dijalankan, modul lama tetap menerima nama subcommand aslinya.
+- Izin bawaan modul lama (mis. Administrator untuk reaction role) dicek ulang saat dijalankan.
+- Fitur aktif/nonaktif per kategori tetap memakai kategori modul asal. Contoh: menonaktifkan kategori Ticket juga menonaktifkan `/kelola tiket` dan `/tiket`.
+- Izin per command dan command nonaktif yang tersimpan dengan nama lama dipindah otomatis (`src/config/commands/legacyCommandNames.js`).
+- Prefix `!` tidak mendukung subcommand group, jadi `/pacil info` dan `/pacil daftar` hanya bisa lewat slash.
 
 ## 5. Identitas visual Fasilkom UI
 
@@ -129,9 +132,9 @@ Catatan:
 
 Setiap fase bisa dirilis sendiri dan diuji dengan `npm test`.
 
-1. **Fase 1, moderasi.** Hapus `/ban`, `/kick`, `/timeout`, `/unban`, `/warn`, dan `/purge`. Pindahkan `confession lookup` ke `/mod menfess`. Risikonya paling kecil karena `/mod` sudah punya semua subcommand itu.
-2. **Fase 2, konfigurasi.** Hapus semua subcommand setup dan command konfigurasi yang sudah punya panel di `/pacilsetup`. Tambahkan panel yang belum ada: Logging, Reaction Role, Staff, dan Data & Privasi.
-3. **Fase 3, member.** Bentuk `/pacil`, `/level`, `/musik`, `/tiket`, `/ultah`, `/acara`, dan `/booster`.
+1. **Fase 1, moderasi (selesai).** Hapus `/ban`, `/kick`, `/timeout`, `/unban`, `/warn`, dan `/purge`. Pindahkan `confession lookup` ke `/mod menfess`. Risikonya paling kecil karena `/mod` sudah punya semua subcommand itu.
+2. **Fase 2, konfigurasi (selesai).** Pengaturan dikumpulkan di `/kelola`; lihat bagian 4.
+3. **Fase 3, member (selesai).** `/pacil`, `/level`, `/musik`, `/tiket`, `/ultah`, `/acara`, `/booster`, dan `/menfess`.
 4. **Fase 4, tampilan.** Terapkan aturan visual di bagian 5, termasuk nama angkatan di kartu.
 
 Hal yang harus dijaga di setiap fase:

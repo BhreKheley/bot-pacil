@@ -1341,14 +1341,14 @@ export async function renderWelcomeGuideCard({ guildName, guideSteps } = {}) {
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('💡 Butuh bantuan lebih lanjut? Buka channel #bantuan-tiket atau ketik /help', width / 2, tipY + tipH / 2);
+  ctx.fillText('💡 Butuh bantuan lebih lanjut? Buka channel #bantuan-tiket atau ketik /pacil bantuan', width / 2, tipY + tipH / 2);
   ctx.restore();
 
   return canvas.toBuffer('image/png');
 }
 
 /**
- * Renders visual help and directory hub card for /help (800x320).
+ * Renders visual help and directory hub card for /pacil bantuan (800x320).
  */
 export async function renderHelpGuideCard({ client, guildId } = {}) {
   const width = 800;
@@ -1481,7 +1481,7 @@ export async function renderHelpGuideCard({ client, guildId } = {}) {
 }
 
 /**
- * Renders modern graphic rank card for member profile in /rank (800x260).
+ * Renders modern graphic rank card for member profile in /level rank (800x260).
  */
 export async function renderRankCard({
   member,
@@ -1878,14 +1878,14 @@ export async function renderLevelGuideCard() {
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('💡 Ketik /rank untuk melihat profil level Anda atau /leaderboard untuk daftar teratas', width / 2, tipY + tipH / 2);
+  ctx.fillText('💡 Ketik /level rank untuk melihat profil level Anda atau /level top untuk daftar teratas', width / 2, tipY + tipH / 2);
   ctx.restore();
 
   return canvas.toBuffer('image/png');
 }
 
 /**
- * Renders visual guide for anonymous campus confessions & menfess (/confession panel) (800x320).
+ * Renders visual guide for anonymous campus confessions & menfess (/kelola menfess panel) (800x320).
  */
 export async function renderConfessionGuideCard() {
   const width = 800;
@@ -2032,7 +2032,7 @@ export async function renderConfessionGuideCard() {
 }
 
 /**
- * Renders visual guide for community rules and code of conduct (/guide) (800x340).
+ * Renders visual guide for community rules and code of conduct (/pacil panduan) (800x340).
  */
 export async function renderRulesGuideCard({ guildName } = {}) {
   const width = 800;
@@ -2404,7 +2404,7 @@ export async function renderBirthdayGuideCard({ guildName = 'FASILKOM UI' } = {}
   const stepH = 75;
   const stepW = 168;
   const steps = [
-    { num: '01', title: 'Atur Tanggal', desc: 'Gunakan /birthday set untuk mencatat tanggal ultah' },
+    { num: '01', title: 'Atur Tanggal', desc: 'Gunakan /ultah set untuk mencatat tanggal ultah' },
     { num: '02', title: 'Ucapan Otomatis', desc: 'Kartu ucapan spesial di channel pengumuman' },
     { num: '03', title: 'Role Perayaan', desc: 'Dapatkan role khusus ulang tahun selama hari H' },
   ];

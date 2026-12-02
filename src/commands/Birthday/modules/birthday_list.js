@@ -18,7 +18,7 @@ export default {
             const embed = pacilEmbed()
                 .setColor(PACIL_COLORS.gold)
                 .setTitle('Daftar Ulang Tahun Warga Pacil')
-                .setDescription('Belum ada warga yang mengatur tanggal ulang tahun di server ini.\nGunakan `/birthday set` untuk mencatat tanggal ulang tahunmu!');
+                .setDescription('Belum ada warga yang mengatur tanggal ulang tahun di server ini.\nGunakan `/ultah set` untuk mencatat tanggal ulang tahunmu!');
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });

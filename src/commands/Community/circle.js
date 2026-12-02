@@ -18,7 +18,9 @@ import {
 } from '../../services/circleService.js';
 import { buildPacilEmbed } from '../../ui/pacil.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('circle')
     .setDescription('Kelola Private Circle (kelompok belajar / ruang tongkrongan mahasiswa)')

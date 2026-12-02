@@ -53,9 +53,9 @@ export const GUIDE_PAGES = {
     description:
       'Perintah-perintah unggulan yang dapat kamu gunakan:\n\n' +
       '• `/circle [request|add|remove|leave|delete]` — Manajemen kelompok/circle privat.\n' +
-      '• `/confession send` — Kirim menfess kampus terstruktur (From, To, Message).\n' +
-      '• `/play <lagu>` — Memutar musik berkualitas tinggi di voice channel.\n' +
-      '• `/guide` — Membuka kembali menu panduan interaktif ini kapan saja.',
+      '• `/menfess kirim` — Kirim menfess kampus terstruktur (From, To, Message).\n' +
+      '• `/musik play <lagu>` — Memutar musik berkualitas tinggi di voice channel.\n' +
+      '• `/pacil panduan` — Membuka kembali menu panduan interaktif ini kapan saja.',
     tone: 'navy',
   },
 };

@@ -2,7 +2,9 @@ import { SlashCommandBuilder } from 'discord.js';
 import { buildPacilEmbed } from '../../ui/pacil.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('info')
     .setDescription('Informasi pengguna, server, dan avatar komunitas Pacil')

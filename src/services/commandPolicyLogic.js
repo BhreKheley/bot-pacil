@@ -3,6 +3,8 @@
 //   { allowedRoles: [roleId], allowedChannels: [channelId], cooldownSeconds: number }
 // Kunci command mengikuti resolveSlashAccessKey: "confession" atau "confession send".
 
+import { migrateLegacyCommandKeys } from '../config/commands/legacyCommandNames.js';
+
 export const POLICY_LIMITS = Object.freeze({
   maxRoles: 10,
   maxChannels: 10,
@@ -30,38 +32,12 @@ export const isPolicyEmpty = (policy) => {
 export const normalizeCommandKey = (key) => String(key ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 /**
- * Kunci kebijakan lama yang pindah ke command baru (docs/ARSITEKTUR.md, Fase 1).
- * Command moderasi lepas digabung ke /mod, dan penelusuran menfess pindah ke /mod menfess.
- */
-export const LEGACY_POLICY_KEYS = Object.freeze({
-  'ban': 'mod ban',
-  'kick': 'mod kick',
-  'unban': 'mod unban',
-  'purge': 'mod purge',
-  'timeout': 'mod timeout',
-  'timeout set': 'mod timeout',
-  'timeout remove': 'mod untimeout',
-  'warn': 'mod warn',
-  'warn add': 'mod warn',
-  'warn list': 'mod warnings',
-  'confession lookup': 'mod menfess',
-});
-
-/**
- * Pindahkan kebijakan berkunci lama ke kunci barunya. Kebijakan yang sudah ada di kunci baru
- * tidak ditimpa. Mengembalikan objek yang sama bila tidak ada yang perlu dipindah.
+ * Pindahkan kebijakan berkunci command lama (mis. "ban", "ticket setup") ke kunci barunya
+ * (docs/ARSITEKTUR.md). Kebijakan yang sudah ada di kunci baru tidak ditimpa.
+ * Mengembalikan objek yang sama bila tidak ada yang perlu dipindah.
  */
 export function migrateLegacyPolicyKeys(policies) {
-  if (!policies || typeof policies !== 'object') return policies ?? {};
-  const legacy = Object.keys(policies).filter((key) => LEGACY_POLICY_KEYS[normalizeCommandKey(key)]);
-  if (!legacy.length) return policies;
-  const next = { ...policies };
-  for (const key of legacy) {
-    const target = LEGACY_POLICY_KEYS[normalizeCommandKey(key)];
-    if (!next[target] || isPolicyEmpty(next[target])) next[target] = next[key];
-    delete next[key];
-  }
-  return next;
+  return migrateLegacyCommandKeys(policies, (policy) => !policy || isPolicyEmpty(policy));
 }
 
 /** "a b c" -> ["a b c", "a b", "a"]: kebijakan yang paling spesifik menang. */

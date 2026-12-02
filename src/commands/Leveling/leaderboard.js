@@ -6,7 +6,9 @@ import { getLeaderboard, getLevelingConfig, getXpForLevel } from '../../services
 import { getCachedGuideCard, renderLevelGuideCard } from '../../utils/imageGenerator.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('leaderboard')
     .setDescription('Lihat papan peringkat keaktifan mahasiswa di server Fasilkom UI')

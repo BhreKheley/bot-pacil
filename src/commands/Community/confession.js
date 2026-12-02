@@ -30,7 +30,9 @@ function configurationEmbed(config, locale) {
   });
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('confession')
     .setDescription('Send an anonymous confession')

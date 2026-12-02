@@ -211,7 +211,7 @@ type: ChannelType.GuildVoice,
                     parent: triggerChannel.parentId,
 userLimit: userLimit === 0 ? undefined : userLimit,
                     bitrate: bitrate,
-                    // Default dari dashboard /jointocreate (region dan mode video).
+                    // Default dari dashboard /kelola voice (region dan mode video).
                     rtcRegion: channelOptions.rtcRegion ?? undefined,
                     videoQualityMode: channelOptions.videoQuality === 'full' ? VideoQualityMode.Full : undefined,
                     permissionOverwrites: [

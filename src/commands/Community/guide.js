@@ -2,7 +2,9 @@ import { SlashCommandBuilder, MessageFlags } from 'discord.js';
 import { getGuideOverrides } from '../../services/guideService.js';
 import { renderRulesGuidePublicEmbed } from '../../ui/panels/rulesGuideSubPanel.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('guide')
     .setDescription('Buka panduan interaktif mahasiswa Fasilkom UI (Pacil Baik)')

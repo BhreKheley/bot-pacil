@@ -39,13 +39,14 @@ export function addModuleSubcommand(data, subName, mod) {
  * Modul aslinya tidak diubah: opsi top-level miliknya menjadi opsi subcommand.
  * Catatan: opsi wajib harus lebih dulu dari opsi opsional (aturan Discord) — sudah dijaga modul asal.
  */
-export function composeCommand({ name, description, category, permissions = null, subs }) {
+export function composeCommand({ name, description, category, permissions = null, subs, register }) {
   const data = new SlashCommandBuilder().setName(name).setDescription(description);
   if (permissions !== null) data.setDefaultMemberPermissions(permissions);
   for (const [subName, mod] of Object.entries(subs)) addModuleSubcommand(data, subName, mod);
   return {
     data,
     category,
+    ...(register === undefined ? {} : { register }),
     async execute(interaction, ...rest) {
       return subs[interaction.options.getSubcommand()].execute(interaction, ...rest);
     },

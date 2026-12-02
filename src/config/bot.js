@@ -17,7 +17,7 @@ export const botConfig = {
     activities: [
       {
         name: "Custom Status",
-        state: "Nemenin anak Pacil ngoding 💻 | /help",
+        state: "Nemenin anak Pacil ngoding 💻 | /pacil bantuan",
         type: 4,
       },
     ],

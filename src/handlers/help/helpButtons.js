@@ -98,7 +98,7 @@ export const helpBugReportButton = {
                 'Menemukan command yang error atau fitur bot yang bermasalah di server **pacil baik**?',
                 '',
                 '**Cara Melaporkan ke Tim Dev Pacil:**',
-                '• 📝 Sebutkan nama command yang bermasalah (misal: `/music play` atau `/rank`)',
+                '• 📝 Sebutkan nama command yang bermasalah (misal: `/musik play` atau `/level rank`)',
                 '• 📋 Ceritakan pesan error atau screenshot kendala yang muncul',
                 '• 💻 Tag komti atau admin server di channel `#bot-support` / `#lapor-bug`',
                 '',

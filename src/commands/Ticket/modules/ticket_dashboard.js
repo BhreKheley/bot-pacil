@@ -251,7 +251,7 @@ export default {
                 throw new PacilBotError(
                     'Ticket system not configured',
                     ErrorTypes.CONFIGURATION,
-                    'The ticket system has not been set up yet. Run `/ticket setup` first to configure it.',
+                    'The ticket system has not been set up yet. Run `/kelola tiket setup` first to configure it.',
                 );
             }
 
@@ -986,7 +986,7 @@ async function handleDeleteSystem(btnInteraction, rootInteraction, guildConfig, 
         embeds: [
             successEmbed(
                 '✅ Ticket System Deleted',
-                'All ticket system configuration has been cleared. Run `/ticket setup` to set it up again.',
+                'All ticket system configuration has been cleared. Run `/kelola tiket setup` to set it up again.',
             ),
         ],
         flags: MessageFlags.Ephemeral,

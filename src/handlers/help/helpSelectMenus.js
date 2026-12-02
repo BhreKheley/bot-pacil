@@ -138,11 +138,8 @@ export async function createCategoryCommandsMenu(category, client, guildId = nul
             const commandData = normalizeCommandData(command);
 
             if (commandData) {
-                if (
-                    commandData.name === "help" ||
-                    commandData.name === "commandlist"
-                )
-                    continue;
+                // Modul yang dipasang lewat command gabungan (register: false) tidak tampil sendiri.
+                if (command.register === false) continue;
 
                 categoryCommands.push(...buildHelpEntries(command, categoryName));
             }
@@ -303,11 +300,8 @@ export async function createAllCommandsMenu(page = 1, client, guildId = null) {
                 const commandData = normalizeCommandData(command);
 
                 if (commandData) {
-                    if (
-                        commandData.name === "help" ||
-                        commandData.name === "commandlist"
-                    )
-                        continue;
+                    // Modul yang dipasang lewat command gabungan (register: false) tidak tampil sendiri.
+                    if (command.register === false) continue;
 
                     const categoryName = formatCategoryName(category);
 

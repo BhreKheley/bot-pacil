@@ -8,7 +8,9 @@ import { buildCustomRolePanel } from '../../services/customRoleService.js';
 import { getUserBoosterRole } from '../../services/boosterService.js';
 import { buildPacilEmbed } from '../../ui/pacil.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('customrole')
     .setDescription('Kelola Custom & Circle Role untuk Server Booster')

@@ -10,7 +10,9 @@ import nextBirthdays from './modules/next_birthdays.js';
 import birthdaySetchannel from './modules/birthday_setchannel.js';
 
 import { InteractionHelper } from '../../utils/interactionHelper.js';
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName('birthday')
         .setDescription('Birthday system commands')

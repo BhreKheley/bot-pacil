@@ -5,7 +5,9 @@ import end from './modules/gend.js';
 import remove from './modules/gdelete.js';
 import reroll from './modules/greroll.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default composeCommand({
+  register: false,
   name: 'giveaway',
   description: 'Kelola giveaway: buat, akhiri, hapus, atau undi ulang',
   category: 'giveaway',

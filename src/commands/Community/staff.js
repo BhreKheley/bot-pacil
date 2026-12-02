@@ -82,7 +82,9 @@ export async function buildStaffListEmbed(guild) {
   });
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('staff')
     .setDescription('Tampilkan daftar pengurus dan staff komunitas Fasilkom UI')

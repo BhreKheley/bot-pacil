@@ -35,7 +35,9 @@ function getApplicationStatusPresentation(statusValue) {
     return { normalized, statusLabel, statusEmoji };
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     slashOnly: true,
     data: new SlashCommandBuilder()
         .setName("apply")
@@ -167,7 +169,7 @@ export async function handleApplicationModal(interaction) {
             'Application Submitted',
             `Your application for **${applicationRole.name}** has been submitted successfully!\n\n` +
             `Application ID: \`${application.id}\`\n` +
-            `You can check the status with \`/apply status id:${application.id}\``
+            `You can check the status with \`/pacil daftar status id:${application.id}\``
         );
         
         await InteractionHelper.safeEditReply(interaction, { embeds: [embed], flags: ["Ephemeral"] });
@@ -241,12 +243,12 @@ async function handleList(interaction) {
             embed.addFields({
                 name: `${index + 1}. ${appRole.name}`,
                 value: `**Role:** ${role ?`<@&${appRole.roleId}>`: 'Role not found'}\n` +
-                       `**Apply with:** \`/apply submit application:"${appRole.name}"\``,
+                       `**Apply with:** \`/pacil daftar submit application:"${appRole.name}"\``,
                 inline: false
             });
         });
 
-        embed.setFooter({ text: pacilFooter("Use /apply submit application:<name> to apply for any of these roles.") });
+        embed.setFooter({ text: pacilFooter("Use /pacil daftar submit application:<name> to apply for any of these roles.") });
 
         return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
     } catch (error) {
@@ -276,7 +278,7 @@ async function handleSubmit(interaction, settings) {
     );
 
     if (!applicationRole) {
-        return await replyUserError(interaction, { type: ErrorTypes.USER_INPUT, message: 'Use `/apply list` to see available applications.' });
+        return await replyUserError(interaction, { type: ErrorTypes.USER_INPUT, message: 'Use `/pacil daftar list` to see available applications.' });
     }
 
     const userApps = await getUserApplications(

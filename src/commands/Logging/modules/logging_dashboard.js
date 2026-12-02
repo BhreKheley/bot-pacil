@@ -91,7 +91,7 @@ export async function buildLoggingDashboardView(interaction, client) {
         inline: false,
       },
     )
-    .setFooter({ text: pacilFooter('Ticket channels: configure via /ticket dashboard') })
+    .setFooter({ text: pacilFooter('Ticket channels: configure via /kelola tiket dashboard') })
     .setTimestamp();
 
   const components = createLoggingDashboardComponents(loggingStatus.enabledEvents, auditEnabled);

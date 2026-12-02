@@ -7,6 +7,12 @@ import {
   getCategoryIcon,
   PROTECTED_COMMANDS,
 } from '../config/commands/commandCategories.js';
+import { migrateLegacyCommandKeys } from '../config/commands/legacyCommandNames.js';
+
+/** Command nonaktif per server, dengan kunci command lama diganti kunci barunya. */
+function disabledCommandRecord(config) {
+  return migrateLegacyCommandKeys(normalizeToggleRecord(config?.disabledCommands), (value) => value === undefined);
+}
 
 function normalizeToggleRecord(raw) {
   if (!raw) {
@@ -59,9 +65,23 @@ export function buildCommandRegistry(client) {
     const commandJson = command.data.toJSON?.() || {};
 
     for (const option of commandJson.options || []) {
+      // Command gabungan (/kelola, /pacil, ...): tiap subcommand ikut kategori modul asalnya.
+      const optionCategory = command.optionCategories?.get(option.name) || category;
+      const optionCategoryKey = normalizeCategoryKey(optionCategory);
+      if (!categories.has(optionCategoryKey)) {
+        categories.set(optionCategoryKey, {
+          key: optionCategoryKey,
+          folder: optionCategory,
+          displayName: formatCategoryName(optionCategory),
+          icon: getCategoryIcon(optionCategory),
+          commands: [],
+        });
+      }
+      const target = categories.get(optionCategoryKey);
+
       if (option.type === 1) {
         const subcommandName = `${command.data.name} ${option.name}`;
-        categories.get(categoryKey).commands.push({
+        target.commands.push({
           name: subcommandName,
           description: option.description || 'No description',
           protected: false,
@@ -74,7 +94,7 @@ export function buildCommandRegistry(client) {
         for (const sub of option.options || []) {
           if (sub.type === 1) {
             const subcommandName = `${command.data.name} ${option.name} ${sub.name}`;
-            categories.get(categoryKey).commands.push({
+            target.commands.push({
               name: subcommandName,
               description: sub.description || 'No description',
               protected: false,
@@ -113,15 +133,17 @@ export function isCommandEnabledInConfig(config, commandName, category) {
 
   // Check if it's a subcommand (contains space)
   const isSubcommand = normalizedName.includes(' ');
-  const baseCommand = isSubcommand ? normalizedName.split(' ')[0] : normalizedName;
-  const isProtected = isProtectedCommand(baseCommand);
+  // "kelola command dashboard" -> ["kelola", "kelola command", "kelola command dashboard"]
+  const tokens = normalizedName.split(' ');
+  const prefixes = tokens.map((_, i) => tokens.slice(0, i + 1).join(' '));
+  const isProtected = prefixes.some((prefix) => isProtectedCommand(prefix));
 
   // Protected commands and their subcommands should always remain enabled.
   if (isProtected) {
     return true;
   }
 
-  const disabledCommands = normalizeToggleRecord(config?.disabledCommands);
+  const disabledCommands = disabledCommandRecord(config);
   const disabledCategories = normalizeToggleRecord(config?.disabledCategories);
 
   // Check if the specific command/subcommand is disabled
@@ -129,8 +151,8 @@ export function isCommandEnabledInConfig(config, commandName, category) {
     return false;
   }
 
-  // For subcommands, also check if the base command is disabled
-  if (isSubcommand && disabledCommands[baseCommand]) {
+  // For subcommands, also check if the base command or a parent group is disabled
+  if (isSubcommand && prefixes.some((prefix) => disabledCommands[prefix])) {
     return false;
   }
 
@@ -156,7 +178,7 @@ export async function isCommandEnabled(client, guildId, commandName, category = 
 
 export function getCommandAccessSnapshot(client, config) {
   const registry = buildCommandRegistry(client);
-  const disabledCommands = normalizeToggleRecord(config?.disabledCommands);
+  const disabledCommands = disabledCommandRecord(config);
   const disabledCategories = normalizeToggleRecord(config?.disabledCategories);
 
   const categories = [];
@@ -233,7 +255,7 @@ export async function disableCommand(client, guildId, commandName, context = {})
   }
 
   const config = await getGuildConfig(client, guildId, context);
-  const disabledCommands = normalizeToggleRecord(config?.disabledCommands);
+  const disabledCommands = disabledCommandRecord(config);
   disabledCommands[normalizedName] = true;
 
   await persistAccessConfig(client, guildId, { disabledCommands }, context);
@@ -249,7 +271,7 @@ export async function enableCommand(client, guildId, commandName, context = {}) 
   }
 
   const config = await getGuildConfig(client, guildId, context);
-  const disabledCommands = normalizeToggleRecord(config?.disabledCommands);
+  const disabledCommands = disabledCommandRecord(config);
   delete disabledCommands[normalizedName];
 
   await persistAccessConfig(client, guildId, { disabledCommands }, context);
@@ -297,7 +319,7 @@ export async function resetCategoryCommands(client, guildId, categoryKey, contex
   }
 
   const config = await getGuildConfig(client, guildId, context);
-  const disabledCommands = normalizeToggleRecord(config?.disabledCommands);
+  const disabledCommands = disabledCommandRecord(config);
 
   for (const command of category.commands) {
     delete disabledCommands[command.name.toLowerCase()];

@@ -8,7 +8,9 @@ import { botHasPermission } from '../../utils/permissionGuard.js';
 const EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 const MAX_OPTIONS = 10;
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName('poll')
         .setDescription('Buat polling atau voting cepat untuk warga Pacil')

@@ -5,52 +5,30 @@
 
 export const commandAliases = {
 
-    'help': 'help',
-    'h': 'help',
-    'info': 'help',
+    // Nilai boleh berisi subcommand ("level rank"); messageCreate memecahnya.
+    'help': 'pacil bantuan',
+    'h': 'pacil bantuan',
 
     // Moderasi hanya lewat slash command /mod (lihat docs/ARSITEKTUR.md, Fase 1).
 
-    'rank': 'rank',
-    'lvl': 'rank',
-    'xp': 'rank',
-    'leaderboard': 'leaderboard',
-    'lb': 'leaderboard',
-    'top': 'leaderboard',
+    'rank': 'level rank',
+    'lvl': 'level rank',
+    'xp': 'level rank',
+    'leaderboard': 'level top',
+    'lb': 'level top',
+    'top': 'level top',
 
-    'user': 'userinfo',
-    'avatar': 'avatar',
-    'pfp': 'avatar',
-    'icon': 'avatar',
+    // Info member/server ada di subcommand group /pacil info, yang hanya bisa lewat slash.
 
-    'bd': 'birthday',
-    'bday': 'birthday',
-    'b': 'birthday',
+    'bd': 'ultah',
+    'bday': 'ultah',
+    'b': 'ultah',
+    'birthday': 'ultah',
 
-
-    'ticket': 'ticket',
-    't': 'ticket',
-    'new': 'ticket',
+    'music': 'musik',
+    'm': 'musik',
 
     'ver': 'verify',
-    'vadmin': 'verification',
-    'av': 'autoverify',
-
-
-    'report': 'report',
-    'userinfo': 'userinfo',
-    'whois': 'userinfo',
-    'ui': 'userinfo',
-
-    'serverstats': 'serverstats',
-    'ss': 'serverstats',
-    'sstats': 'serverstats',
-
-    'rr': 'reactroles',
-    'reactionroles': 'reactroles',
-
-    'jtc': 'jointocreate',
-    'jointocreate': 'jointocreate',
 
 };
 

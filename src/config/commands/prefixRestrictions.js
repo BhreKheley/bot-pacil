@@ -4,13 +4,15 @@
 
 /** Top-level commands that cannot be invoked via prefix at all. */
 export const SLASH_ONLY_COMMANDS = new Set([
-  'help',
-  'embedbuilder',
-  'wipedata',
-  'apply',
+  'pacilsetup',
+  // Pengaturan pengurus memakai banyak opsi channel, role, dan tombol konfirmasi.
+  'kelola',
+  'umumkan',
+  // Menfess memakai formulir (modal) yang hanya ada di slash command.
+  'menfess',
   // Tindakan moderasi bersifat merusak; hanya lewat slash agar opsi user dan izin tervalidasi Discord.
   'mod',
-]);
+])
 
 /** Subcommands blocked for every command when invoked via prefix. */
 export const GLOBAL_BLOCKED_SUBCOMMANDS = new Set([
@@ -25,7 +27,7 @@ export const GLOBAL_BLOCKED_SUBCOMMAND_GROUPS = new Set([
 
 /** Per-command subcommands that stay slash-only (beyond the global block list). */
 export const COMMAND_BLOCKED_SUBCOMMANDS = {
-  music: new Set([
+  musik: new Set([
     'shuffle',
     'loop',
     'seek',
@@ -34,9 +36,10 @@ export const COMMAND_BLOCKED_SUBCOMMANDS = {
     'clear',
     '247',
   ]),
-  birthday: new Set(['setchannel']),
-  report: new Set(['setchannel']),
-};
+  // Formulir pendaftaran, konfirmasi hapus data, dan panduan bergambar hanya lewat slash.
+  // "info" dan "daftar" adalah subcommand group, yang belum didukung parser prefix.
+  pacil: new Set(['bantuan', 'daftar', 'hapus-data', 'lapor', 'info']),
+}
 
 function collectSubcommandNames(commandJson) {
   const subcommandGroup = commandJson.options?.find((opt) => opt.type === 2);

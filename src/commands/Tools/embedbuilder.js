@@ -1038,7 +1038,9 @@ async function handleJsonExport(selectInteraction, rootInteraction, state) {
     }
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     slashOnly: true,
     data: new SlashCommandBuilder()
         .setName('embedbuilder')

@@ -20,7 +20,7 @@ export default {
             const embed = buildPacilEmbed({
                 title: 'Channel Laporan Dikonfigurasi',
                 icon: '📋',
-                description: `Seluruh laporan baru dari warga Pacil kini akan dialirkan ke channel ${channel.toString()}.\n\nPengaturan logging lainnya dapat dikelola di modul **/pacilsetup** atau \`/logging dashboard\`.`,
+                description: `Seluruh laporan baru dari warga Pacil kini akan dialirkan ke channel ${channel.toString()}.\n\nPengaturan logging lainnya dapat dikelola di modul **/pacilsetup** atau \`/kelola logging dashboard\`.`,
                 tone: 'success',
             });
 

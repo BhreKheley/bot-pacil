@@ -216,7 +216,7 @@ export async function joinVoiceChannel(client, interaction) {
 
     return successEmbed(
         'Joined Voice Channel',
-        `Connected to **${channel.name}**. Use /play to start music, or /music for playback controls.`,
+        `Connected to **${channel.name}**. Use /musik play to start music, or /musik for playback controls.`,
     );
 }
 
@@ -563,7 +563,7 @@ export async function clearQueue(client, interaction) {
 export async function setAutoplay(client, interaction, enabled) {
     const player = getPlayer(client, interaction.guild.id);
     if (!player) {
-        throw new PacilBotError('No player', ErrorTypes.USER_INPUT, 'Belum ada musik yang diputar. Pakai `/play` dulu ya.');
+        throw new PacilBotError('No player', ErrorTypes.USER_INPUT, 'Belum ada musik yang diputar. Pakai `/musik play` dulu ya.');
     }
     assertCanControl(interaction.member, player);
 

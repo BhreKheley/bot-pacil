@@ -49,7 +49,7 @@ export default {
       return InteractionHelper.safeEditReply(interaction, {
         embeds: [successEmbed(
           'Channel Updated',
-          `**${DESTINATION_LABELS[destination]}** logs will be sent to ${channel}.\nUse \`/logging dashboard\` to toggle event categories.`,
+          `**${DESTINATION_LABELS[destination]}** logs will be sent to ${channel}.\nUse \`/kelola logging dashboard\` to toggle event categories.`,
         )],
       });
     } catch (error) {

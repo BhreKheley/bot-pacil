@@ -57,6 +57,8 @@ export async function createInitialHelpMenu(client, guildId = null) {
     )
         .filter((dirent) => dirent.isDirectory())
         .map((dirent) => dirent.name)
+        // Hanya kategori yang punya command terdaftar (folder modul lama bisa kosong).
+        .filter((name) => !client?.commands || [...client.commands.values()].some((cmd) => cmd.category === name))
         .sort();
 
     const statusSummary = await getSystemStatusSummary(client, guildId);
@@ -172,7 +174,9 @@ export async function createInitialHelpMenu(client, guildId = null) {
     };
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     slashOnly: true,
     data: new SlashCommandBuilder()
         .setName("help")
@@ -197,7 +201,7 @@ export default {
 
                 const closedEmbed = createEmbed({
                     title: "Menu Bantuan Ditutup",
-                    description: "Sesi menu bantuan telah berakhir karena timeout. Ketik `/help` lagi kapan saja saat butuh bantuan!",
+                    description: "Sesi menu bantuan telah berakhir karena timeout. Ketik `/pacil bantuan` lagi kapan saja saat butuh bantuan!",
                     color: "secondary",
                     footer: { text: "Pacil Baik • Fasilkom UI" },
                 });

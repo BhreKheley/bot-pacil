@@ -223,7 +223,7 @@ export default {
                 throw new PacilBotError(
                     'Verification not configured',
                     ErrorTypes.CONFIGURATION,
-                    'The verification system has not been set up yet. Run `/verification setup` first.',
+                    'The verification system has not been set up yet. Run `/kelola verifikasi setup` first.',
                 );
             }
 

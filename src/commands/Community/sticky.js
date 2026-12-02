@@ -16,7 +16,9 @@ const channelOption = (opt) => opt
   .addChannelTypes(...TEXT_CHANNELS)
   .setRequired(true);
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('sticky')
     .setDescription('Keep a message pinned at the bottom of a channel')

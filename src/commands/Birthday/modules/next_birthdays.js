@@ -16,7 +16,7 @@ export default {
             const embed = pacilEmbed()
                 .setColor(PACIL_COLORS.gold)
                 .setTitle('Ulang Tahun Warga Terdekat')
-                .setDescription('Belum ada tanggal ulang tahun yang tercatat di server ini.\nGunakan `/birthday set` untuk mencatat tanggal ulang tahunmu!');
+                .setDescription('Belum ada tanggal ulang tahun yang tercatat di server ini.\nGunakan `/ultah set` untuk mencatat tanggal ulang tahunmu!');
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]
             });
@@ -60,7 +60,7 @@ export default {
             return `\`#0${index + 1}\` ${entry.member.toString()} • **${entry.birthday.day} ${entry.birthday.monthName}** (${entry.timeUntil})`;
         }).join('\n\n');
 
-        listText += '\n\n*Gunakan `/birthday set` untuk mendaftarkan tanggal ulang tahunmu.*';
+        listText += '\n\n*Gunakan `/ultah set` untuk mendaftarkan tanggal ulang tahunmu.*';
 
         const embed = pacilEmbed()
             .setColor(PACIL_COLORS.gold)

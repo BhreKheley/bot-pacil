@@ -20,7 +20,7 @@ export default {
                 .setColor(PACIL_COLORS.error)
                 .setTitle('Ulang Tahun Belum Diatur')
                 .setDescription(targetUser.id === interaction.user.id 
-                    ? "Kamu belum mengatur tanggal ulang tahunmu. Gunakan `/birthday set` untuk mengaturnya!"
+                    ? "Kamu belum mengatur tanggal ulang tahunmu. Gunakan `/ultah set` untuk mengaturnya!"
                     : `${targetUser.username} belum mengatur tanggal ulang tahunnya di server ini.`);
             return await InteractionHelper.safeEditReply(interaction, {
                 embeds: [embed]

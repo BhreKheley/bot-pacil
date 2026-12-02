@@ -62,13 +62,15 @@ async function handlePrefixCommand(message, client) {
     const musicPrefixShortcut = commandName.toLowerCase();
     const MUSIC_PREFIX_SHORTCUTS = new Set(['leave', 'pause', 'resume', 'skip', 'stop', 'volume']);
     if (MUSIC_PREFIX_SHORTCUTS.has(musicPrefixShortcut)) {
-      commandName = 'music';
+      commandName = 'musik';
       args = [musicPrefixShortcut, ...args];
     }
 
     logger.info(`Prefix command detected: ${commandName}, args: ${args.join(', ')}`);
 
-    const resolvedCommandName = resolveCommandAlias(commandName);
+    // Alias bisa menunjuk ke subcommand, mis. "rank" -> "level rank".
+    const [resolvedCommandName, ...aliasSubcommands] = resolveCommandAlias(commandName).split(' ');
+    args = [...aliasSubcommands, ...args];
     logger.info(`Resolved command name: ${resolvedCommandName}`);
     const command = client.commands.get(resolvedCommandName);
 

@@ -2,6 +2,29 @@
 
 Bot Discord resmi komunitas **Pacil Baik**, server mahasiswa Fasilkom UI. Dibangun dengan discord.js v14 dan PostgreSQL.
 
+## Daftar command
+
+Bot hanya punya 14 slash command. Fitur yang mirip dikelompokkan dalam satu command.
+
+| Command | Untuk | Isi |
+|---|---|---|
+| `/pacilsetup` | Administrator | Dashboard semua pengaturan fitur |
+| `/kelola` | Pengurus | Pengaturan per fitur lewat ketikan: `tiket`, `verifikasi`, `level`, `logging`, `reaksi`, `statistik`, `voice`, `sticky`, `command`, `menfess`, `giveaway`, `ultah`, `lapor`, `circle`, `staff`, `customrole`, `boosthall` |
+| `/mod` | Moderator | `timeout`, `untimeout`, `kick`, `ban`, `unban`, `warn`, `warnings`, `purge`, `cases`, `lock`, `menfess` (telusuri pengirim) |
+| `/tiket` | Staff tiket | `claim`, `close`, `priority` |
+| `/umumkan` | Pengurus | `buat`: editor pengumuman berdesain |
+| `/pacil` | Semua | `bantuan`, `status`, `info`, `lapor`, `daftar`, `staff`, `sambutan`, `panduan`, `hapus-data` |
+| `/verify` | Semua | Verifikasi akun lewat SSO UI |
+| `/menfess` | Semua | `kirim`: menfess anonim |
+| `/level` | Semua | `rank`, `top` |
+| `/musik` | Semua | Putar dan atur musik |
+| `/ultah` | Semua | `set`, `info`, `list`, `remove`, `next` |
+| `/circle` | Semua | Ruang privat kelompok |
+| `/acara` | Semua | `polling`, `hitung-mundur` |
+| `/booster` | Server Booster | `role`, `hall` |
+
+Izin per command dan command yang dinonaktifkan dengan nama lama (mis. `/ticket`, `/rank`) otomatis berlaku untuk nama barunya.
+
 ## Fitur
 
 - **Menfess (confession)** anonim dengan antrean moderator, tombol **Balas**, dan balasan anonim di thread.
@@ -14,12 +37,12 @@ Bot Discord resmi komunitas **Pacil Baik**, server mahasiswa Fasilkom UI. Dibang
 
 Identitas pengirim tidak pernah tampil di channel publik. Identitas hanya terlihat di antrean review moderator yang privat.
 
-1. Pengurus menjalankan `/confession configure` (channel publik, channel review, role moderator, jeda kirim).
-2. Anggota memakai `/confession send` dan mengisi formulir.
+1. Pengurus menjalankan `/kelola menfess configure` (channel publik, channel review, role moderator, jeda kirim).
+2. Anggota memakai `/menfess kirim` dan mengisi formulir.
 3. Moderator menerbitkan atau menolak lewat tombol di antrean.
 4. Setelah terbit, anggota lain bisa menekan **Balas**. Balasan masuk ke thread di bawah menfess dengan label anonim (Anonim 1, Anonim 2, dst.).
 
-Atur balasan lewat `/confession configure` (opsi `replies` dan `reply_cooldown`). Bot perlu izin *Create Public Threads* dan *Send Messages in Threads*. Balasan memakai label stabil per orang di tiap menfess (Anonim 1, Anonim 2, ...), sedangkan pengirim asli berlabel *Pengirim Asli*.
+Atur balasan lewat `/kelola menfess configure` (opsi `replies` dan `reply_cooldown`). Bot perlu izin *Create Public Threads* dan *Send Messages in Threads*. Balasan memakai label stabil per orang di tiap menfess (Anonim 1, Anonim 2, ...), sedangkan pengirim asli berlabel *Pengirim Asli*.
 
 Agar tidak disalahgunakan, pengurus bisa menelusuri pengirim lewat `/mod menfess id:<ID di footer>` (hanya terlihat oleh pengurus, balasan dan menfess sama-sama tercatat).
 
@@ -27,16 +50,16 @@ Jaga agar channel review tetap privat dan hanya bisa diakses moderator tepercaya
 
 ### Sticky message
 
-`/sticky set` membuka formulir (judul, isi, warna opsional) untuk channel yang dipilih. Bot memposting ulang sticky di bawah setelah ada chat baru, dengan jeda supaya tidak spam. Menjalankan `/sticky set` lagi pada channel yang sama berarti mengubah sticky-nya (formulir terisi otomatis). Hapus dengan `/sticky remove`, lihat semuanya dengan `/sticky list`. Maksimal 25 sticky per server.
+`/kelola sticky set` membuka formulir (judul, isi, warna opsional) untuk channel yang dipilih. Bot memposting ulang sticky di bawah setelah ada chat baru, dengan jeda supaya tidak spam. Menjalankan `/kelola sticky set` lagi pada channel yang sama berarti mengubah sticky-nya (formulir terisi otomatis). Hapus dengan `/kelola sticky remove`, lihat semuanya dengan `/kelola sticky list`. Maksimal 25 sticky per server.
 
 ### Join to Create
 
-Jalankan `/jointocreate setup`. Setiap ruang voice sementara mendapat panel kontrol di chat voice-nya. Pemilik ruang (atau pengurus server) bisa mengubah nama, batas user, bitrate, kunci/buka, sembunyikan/tampilkan, izinkan atau tolak user, kick, transfer pemilik, klaim ruang saat pemilik keluar, region, mode video, dan status ruang. Ruang kosong dihapus otomatis.
+Jalankan `/kelola voice setup`. Setiap ruang voice sementara mendapat panel kontrol di chat voice-nya. Pemilik ruang (atau pengurus server) bisa mengubah nama, batas user, bitrate, kunci/buka, sembunyikan/tampilkan, izinkan atau tolak user, kick, transfer pemilik, klaim ruang saat pemilik keluar, region, mode video, dan status ruang. Ruang kosong dihapus otomatis.
 
 ### Panduan admin
 
 - **Panduan permanen:** pasang lewat `/pacilsetup` → Rules & Guide → Pasang Panduan Interaktif.
-- **Pengumuman berdesain:** `/say message:<isi> title:<judul> color:<warna> channel:<tujuan>`.
+- **Pengumuman berdesain:** `/umumkan buat` membuka editor pengumuman (judul, isi, warna, channel tujuan).
 - **Atur semuanya:** `/pacilsetup`.
 
 ## Deploy dengan Docker
@@ -90,7 +113,7 @@ Musik memakai [Lavalink v4](https://github.com/lavalink-devs/Lavalink) lewat [Ri
    ```
    Hapus atau ganti nama `lavalink/nodes.json` agar bot memakai variabel tersebut.
 3. Override node lewat `LAVALINK_NODES` (array JSON) atau `LAVALINK_NODES_FILE`.
-4. Pakai `/play <lagu>` dari voice channel, atau `/join` untuk masuk tanpa memutar.
+4. Pakai `/musik play <lagu>` dari voice channel, atau `/join` untuk masuk tanpa memutar.
 
 ## Instalasi manual
 

@@ -60,7 +60,7 @@ export async function renderLevelingSubPanel(client, guild, { notice = null } = 
       },
       {
         name: 'Fitur Utama',
-        value: '• Cek statistik & ranking: `/rank` & `/level rank`\n• Papan peringkat 10 besar: `/leaderboard` & `/level leaderboard`\n• Admin command: `/level add`, `/level set`, `/level remove`',
+        value: '• Cek statistik & ranking: `/level rank` & `/level rank`\n• Papan peringkat 10 besar: `/level top` & `/level top`\n• Admin command: `/kelola level add`, `/kelola level set`, `/kelola level remove`',
         inline: false,
       },
     ],

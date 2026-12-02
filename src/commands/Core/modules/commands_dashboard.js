@@ -113,9 +113,9 @@ export function buildOverviewEmbed(snapshot, guild) {
     name: '💡 Cara Mengelola Command',
     value: [
       '• Pilih divisi/kategori di dropdown menu untuk mengatur status command per item',
-      '• `/commands disable scope:Command target:<nama>` — tutup command tertentu',
-      '• `/commands enable scope:Command target:<nama>` — buka kembali command',
-      '• `/status` — cek kesehatan bot & daftar command yang sedang gangguan',
+      '• `/kelola command disable scope:Command target:<nama>` — tutup command tertentu',
+      '• `/kelola command enable scope:Command target:<nama>` — buka kembali command',
+      '• `/pacil status` — cek kesehatan bot & daftar command yang sedang gangguan',
     ].join('\n'),
   });
 

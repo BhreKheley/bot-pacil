@@ -3,7 +3,9 @@ import { buildPacilEmbed } from '../../ui/pacil.js';
 import { postBoostHallAppreciation, resolveBoostChannel } from '../../services/boostHallService.js';
 import { getGuildConfig } from '../../services/config/guildConfig.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('boosthall')
     .setDescription('Sistem apresiasi Boost Hall of Fame Pacil Fasilkom UI')

@@ -69,7 +69,7 @@ export function renderMusicStatusEmbed(guild, botIds = []) {
       },
       {
         name: '🎧 Fitur Musik Internal Pacil Bot',
-        value: 'Kamu juga bisa memutar musik berdefinisi tinggi langsung via Pacil Bot dengan command `/play <lagu>`!',
+        value: 'Kamu juga bisa memutar musik berdefinisi tinggi langsung via Pacil Bot dengan command `/musik play <lagu>`!',
         inline: false,
       },
     ],

@@ -5,7 +5,9 @@ import { InteractionHelper } from '../../utils/interactionHelper.js';
 import report from './modules/report.js';
 import reportSetchannel from './modules/report_setchannel.js';
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName('report')
         .setDescription('Report a user to server staff, or configure where reports are sent.')

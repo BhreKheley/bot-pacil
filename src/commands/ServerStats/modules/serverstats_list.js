@@ -59,7 +59,7 @@ export async function handleList(interaction, client) {
             const embed = buildPacilEmbed({
                 title: 'Live Telemetri Server Belum Aktif',
                 icon: '📊',
-                description: 'Belum ada counter statistik aktif yang terpasang di server ini.\n\nGunakan menu `/pacilsetup` atau jalankan `/serverstats create` untuk mulai melacak populasi mahasiswa!',
+                description: 'Belum ada counter statistik aktif yang terpasang di server ini.\n\nGunakan menu `/pacilsetup` atau jalankan `/kelola statistik create` untuk mulai melacak populasi mahasiswa!',
                 tone: 'gold',
                 fields: [
                     {

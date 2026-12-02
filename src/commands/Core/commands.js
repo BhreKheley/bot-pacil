@@ -45,7 +45,9 @@ async function ensureManageGuild(interaction) {
   return true;
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('commands')
     .setDescription('Enable or disable bot commands and categories for this server')
@@ -246,7 +248,7 @@ export default {
     if (scope === 'category') {
       const category = resolveCategoryChoice(client, target);
       if (!category) {
-        return await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: `Tidak ditemukan kategori \`${target}\`. Gunakan \`/commands dashboard\` untuk melihat daftar kategori.` });
+        return await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: `Tidak ditemukan kategori \`${target}\`. Gunakan \`/kelola command dashboard\` untuk melihat daftar kategori.` });
       }
 
       if (isDisable) {

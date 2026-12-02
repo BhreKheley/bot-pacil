@@ -44,7 +44,9 @@ const NAME_TEMPLATES = [
 
 const isModalTimeout = (error) => error?.code === 'InteractionCollectorError' || /time/i.test(error?.message ?? '');
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+    register: false,
     data: new SlashCommandBuilder()
         .setName('jointocreate')
         .setDescription('Manage Join to Create voice channels system.')
@@ -118,7 +120,7 @@ async function handleSetup(interaction, client) {
                 throw new PacilBotError(
                     'Guild already has a Join to Create channel',
                     ErrorTypes.VALIDATION,
-                    `Server ini sudah punya channel Join to Create: ${active[0]}\n\nPakai \`/jointocreate dashboard\` untuk mengubahnya, atau hapus dulu sebelum membuat yang baru.`,
+                    `Server ini sudah punya channel Join to Create: ${active[0]}\n\nPakai \`/kelola voice dashboard\` untuk mengubahnya, atau hapus dulu sebelum membuat yang baru.`,
                     { guildId, activeTriggerCount: active.length, expected: true, suppressErrorLog: true },
                 );
             }
@@ -152,7 +154,7 @@ async function handleSetup(interaction, client) {
                 `**Bitrate:** ${bitrate} kbps`,
                 `**Kategori:** ${category ? category.name : 'Tanpa kategori'}`,
                 '',
-                'Atur region, mode video, status awal, dan lainnya lewat `/jointocreate dashboard`.',
+                'Atur region, mode video, status awal, dan lainnya lewat `/kelola voice dashboard`.',
             ].join('\n'),
         });
         return await InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
@@ -187,7 +189,7 @@ function buildDashboard(triggerChannel, current, { expired = false } = {}) {
         icon: '🎙️',
         tone: expired ? 'warning' : 'panel',
         description: expired
-            ? 'Sesi pengaturan habis. Jalankan `/jointocreate dashboard` lagi untuk mengubah.'
+            ? 'Sesi pengaturan habis. Jalankan `/kelola voice dashboard` lagi untuk mengubah.'
             : `Pengaturan bawaan untuk ruang yang dibuat dari ${triggerChannel}. Pemilik ruang tetap bisa mengubah ruangnya sendiri lewat panel di chat voice.`,
         fields: [
             { name: 'Template nama', value: `\`${s.template}\``, inline: false },
@@ -248,7 +250,7 @@ async function handleDashboard(interaction, client) {
         await InteractionHelper.safeEditReply(interaction, buildDashboard(triggerChannel, initial));
         const message = await interaction.fetchReply();
         if (typeof message?.createMessageComponentCollector !== 'function') {
-            throw new PacilBotError('Failed to fetch reply for collector', ErrorTypes.DISCORD_API, 'Gagal membuka kontrol pengaturan. Jalankan `/jointocreate dashboard` lagi.');
+            throw new PacilBotError('Failed to fetch reply for collector', ErrorTypes.DISCORD_API, 'Gagal membuka kontrol pengaturan. Jalankan `/kelola voice dashboard` lagi.');
         }
 
         const collector = message.createMessageComponentCollector({ time: DASHBOARD_TIMEOUT_MS });

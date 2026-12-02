@@ -137,7 +137,7 @@ export default {
                 throw new PacilBotError(
                     'Leveling system not configured',
                     ErrorTypes.CONFIGURATION,
-                    'The leveling system has not been set up yet. Run `/level setup` first to configure it.',
+                    'The leveling system has not been set up yet. Run `/kelola level setup` first to configure it.',
                 );
             }
 

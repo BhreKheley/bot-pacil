@@ -130,14 +130,16 @@ export function buildStatusActionRow() {
 
   const helpButton = new ButtonBuilder()
     .setCustomId('help-back-to-main')
-    .setLabel('Buka /help')
+    .setLabel('Buka /pacil bantuan')
     .setEmoji('📖')
     .setStyle(ButtonStyle.Primary);
 
   return new ActionRowBuilder().addComponents([refreshButton, helpButton]);
 }
 
+// Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
 export default {
+  register: false,
   data: new SlashCommandBuilder()
     .setName('status')
     .setDescription('Cek status kesehatan bot Pacil Baik, performa server, dan command yang open/closed'),

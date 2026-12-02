@@ -22,7 +22,7 @@ export default {
         const reportChannelId = resolveLogChannel(guildConfig, 'reports');
 
         if (!reportChannelId) {
-            return await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: 'Channel laporan belum dikonfigurasi. Minta moderator/admin untuk mengatur channel laporan melalui `/logging dashboard` atau `/pacilsetup`.' });
+            return await replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: 'Channel laporan belum dikonfigurasi. Minta moderator/admin untuk mengatur channel laporan melalui `/kelola logging dashboard` atau `/pacilsetup`.' });
         }
 
         const ownerMention = interaction.guild.ownerId

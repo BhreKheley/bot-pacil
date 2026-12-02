@@ -50,8 +50,8 @@ export async function handleLevelingConfigAction(interaction, client) {
         .setTitle('Sistem Keaktifan & Leveling Mahasiswa Fasilkom UI')
         .setDescription(
           'Tingkatkan keaktifan diskusimu di server! Setiap pesan dan diskusi matkul akan memberimu XP untuk meraih posisi tertinggi di papan peringkat.\n\n' +
-          '• **Periksa Level Kamu:** Gunakan `/rank` untuk melihat kartu profil XP.\n' +
-          '• **Papan Peringkat:** Gunakan `/leaderboard` untuk melihat 10 warga paling aktif.'
+          '• **Periksa Level Kamu:** Gunakan `/level rank` untuk melihat kartu profil XP.\n' +
+          '• **Papan Peringkat:** Gunakan `/level top` untuk melihat 10 warga paling aktif.'
         )
         .setImage('attachment://level-guide.png');
 

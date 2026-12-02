@@ -88,7 +88,7 @@ export function stickyView({ stickies, limit, notice }) {
       : 'Belum ada sticky message di server ini.',
     fields: [
       { name: 'Terpakai', value: `${stickies.length} dari ${limit}`, inline: true },
-      { name: 'Cara mengatur', value: '`/sticky set` untuk membuat atau mengubah\n`/sticky remove` untuk menghapus\n`/sticky list` untuk melihat isinya', inline: false },
+      { name: 'Cara mengatur', value: '`/kelola sticky set` untuk membuat atau mengubah\n`/kelola sticky remove` untuk menghapus\n`/kelola sticky list` untuk melihat isinya', inline: false },
     ],
   });
   return payload(notice, embed, pacilButtons([backButton()]));
@@ -101,11 +101,11 @@ export function jtcView({ triggers, activeRooms, notice }) {
     tone: 'panel',
     description: triggers.length
       ? 'Masuk ke channel pemicu, lalu bot membuatkan ruang voice sementara lengkap dengan panel kontrol untuk pemiliknya.'
-      : 'Belum ada channel pemicu. Jalankan `/jointocreate setup` untuk membuatnya.',
+      : 'Belum ada channel pemicu. Jalankan `/kelola voice setup` untuk membuatnya.',
     fields: [
       { name: 'Channel pemicu', value: mentionIds(triggers, channelText), inline: true },
       { name: 'Ruang aktif', value: String(activeRooms), inline: true },
-      { name: 'Pengaturan lanjutan', value: '`/jointocreate dashboard` untuk nama, batas, bitrate, region, dan mode video bawaan.', inline: false },
+      { name: 'Pengaturan lanjutan', value: '`/kelola voice dashboard` untuk nama, batas, bitrate, region, dan mode video bawaan.', inline: false },
     ],
   });
   return payload(notice, embed, pacilButtons([backButton()]));
@@ -116,23 +116,22 @@ export function accessView({ disabledCommands, disabledCategories, notice }) {
     title: 'Aktif / Nonaktif Command',
     icon: '🚦',
     tone: 'panel',
-    description: 'Matikan command atau satu kategori penuh untuk server ini. Command `/pacilsetup` dan `/commands` selalu aktif supaya kamu tidak terkunci.',
+    description: 'Matikan command atau satu kategori penuh untuk server ini. Command `/pacilsetup` dan `/kelola command` selalu aktif supaya kamu tidak terkunci.',
     fields: [
       { name: 'Command nonaktif', value: String(disabledCommands), inline: true },
       { name: 'Kategori nonaktif', value: String(disabledCategories), inline: true },
-      { name: 'Buka dashboard', value: 'Jalankan `/commands` untuk mengatur per kategori atau per command.', inline: false },
+      { name: 'Buka dashboard', value: 'Jalankan `/kelola command` untuk mengatur per kategori atau per command.', inline: false },
     ],
   });
   return payload(notice, embed, pacilButtons([backButton()]));
 }
 
 export const OTHER_DASHBOARDS = [
-  ['🎫 Tiket Bantuan', '/ticket dashboard'],
-  ['📝 Audit Logging', '/logging dashboard'],
-  ['✅ Verifikasi Mahasiswa', '/verification dashboard'],
-  ['📊 Leveling & XP', '/level dashboard'],
-  ['🎭 Reaction Role', '/reactroles dashboard'],
-  ['📋 Rekrutmen & Aplikasi', '/app-admin dashboard'],
+  ['🎫 Tiket Bantuan', '/kelola tiket dashboard'],
+  ['📝 Audit Logging', '/kelola logging dashboard'],
+  ['✅ Verifikasi Mahasiswa', '/kelola verifikasi dashboard'],
+  ['📊 Leveling & XP', '/kelola level dashboard'],
+  ['🎭 Reaction Role', '/kelola reaksi dashboard'],
 ];
 
 export function otherView({ notice } = {}) {

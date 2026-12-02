@@ -30,7 +30,7 @@ const musicData = (builder) => Object.entries(DELEGATED).reduce((d, [n, m]) => a
 export default {
     category: 'Music',
     data: musicData(new SlashCommandBuilder()
-        .setName('music')
+        .setName('musik')
         .setDescription('Pusat pemutaran musik, antrean lagu, dan kontrol voice session')
         .addSubcommand((sub) =>
             sub
