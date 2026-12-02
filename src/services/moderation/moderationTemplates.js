@@ -1,5 +1,5 @@
 // Template alasan standar untuk tindakan moderasi di lingkungan kampus Fasilkom UI.
-// Digunakan pada /warn, /timeout, /kick, /ban, dan panel /pacilsetup -> Moderasi.
+// Digunakan pada /mod warn, /mod timeout, /mod kick, /mod ban, dan panel /pacilsetup -> Moderasi.
 
 export const DEFAULT_MODERATION_TEMPLATES = Object.freeze([
   {

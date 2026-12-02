@@ -21,7 +21,7 @@ Identitas pengirim tidak pernah tampil di channel publik. Identitas hanya terlih
 
 Atur balasan lewat `/confession configure` (opsi `replies` dan `reply_cooldown`). Bot perlu izin *Create Public Threads* dan *Send Messages in Threads*. Balasan memakai label stabil per orang di tiap menfess (Anonim 1, Anonim 2, ...), sedangkan pengirim asli berlabel *Pengirim Asli*.
 
-Agar tidak disalahgunakan, pengurus bisa menelusuri pengirim lewat `/confession lookup id:<ID di footer>` (hanya terlihat oleh pengurus, balasan dan menfess sama-sama tercatat).
+Agar tidak disalahgunakan, pengurus bisa menelusuri pengirim lewat `/mod menfess id:<ID di footer>` (hanya terlihat oleh pengurus, balasan dan menfess sama-sama tercatat).
 
 Jaga agar channel review tetap privat dan hanya bisa diakses moderator tepercaya.
 

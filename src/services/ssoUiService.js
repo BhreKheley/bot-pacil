@@ -3,6 +3,7 @@ import { PermissionFlagsBits } from 'discord.js';
 import { logger } from '../utils/logger.js';
 import { getGuildConfig, patchGuildConfig } from './config/guildConfig.js';
 import { buildPacilEmbed } from '../ui/pacil.js';
+import { formatAngkatanRoleName, legacyAngkatanRoleName } from '../config/angkatan.js';
 
 export const CAS_CONFIG = {
   baseUrl: 'https://sso.ui.ac.id/cas2',
@@ -236,13 +237,19 @@ export async function assignStudentRoles(guild, member, studentData, customConfi
     }
   }
 
-  // 3. Angkatan Role ("Angkatan 2024", etc.)
+  // 3. Angkatan Role ("Cosmic 2024"; tahun tanpa nama memakai "Angkatan 2024").
+  // Role lama bernama "Angkatan 2024" dipakai ulang bila role bernama baru belum ada,
+  // supaya server yang sudah berjalan tidak mendapat role ganda.
   if (studentData.angkatan) {
-    const angkatanRoleName = `Angkatan ${studentData.angkatan}`;
-    const angkatanRole = await getOrCreateRole(guild, angkatanRoleName, '#ffd166');
+    const angkatanRoleName = formatAngkatanRoleName(studentData.angkatan, customConfig.angkatanNames);
+    const legacyName = legacyAngkatanRoleName(studentData.angkatan);
+    const findByName = (name) => guild.roles.cache.find((r) => r.name.toLowerCase() === String(name).toLowerCase());
+    const angkatanRole = findByName(angkatanRoleName)
+      || (legacyName ? findByName(legacyName) : null)
+      || (angkatanRoleName ? await getOrCreateRole(guild, angkatanRoleName, '#ffd166') : null);
     if (angkatanRole && botMember.roles.highest.position > angkatanRole.position) {
-      await member.roles.add(angkatanRole.id).catch(() => {});
-      results.rolesAdded.push(angkatanRole.name);
+      const added = await member.roles.add(angkatanRole.id).then(() => true).catch(() => false);
+      if (added) results.rolesAdded.push(angkatanRole.name);
     }
   }
 

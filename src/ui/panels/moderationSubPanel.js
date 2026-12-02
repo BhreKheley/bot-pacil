@@ -11,7 +11,7 @@ export async function renderModerationSubPanel(client, guild, { notice = null } 
     title: '🛡️ Moderasi',
     description: [
       notice,
-      'Kebijakan otomatis untuk `/warn`, `/timeout`, `/kick`, dan `/ban`. Channel log moderasi diatur di modul **Fitur Lainnya → Logging**.',
+      'Kebijakan otomatis untuk `/mod warn`, `/mod timeout`, `/mod kick`, dan `/mod ban`. Channel log moderasi diatur di modul **Fitur Lainnya → Logging**.',
     ].filter(Boolean).join('\n\n'),
     tone: 'navy',
     fields: [
@@ -35,7 +35,7 @@ export async function renderModerationSubPanel(client, guild, { notice = null } 
           '• **Iklan**: Promosi liar / tautan tanpa izin pengurus',
           '• **Impersonation**: Meniru civitas akademika / asdos / dosen',
           '• **Voice**: Gangguan voice channel / soundboard spam',
-          '*(Tersedia otomatis via autocomplete pada `/warn`, `/timeout`, `/kick`, `/ban`)*',
+          '*(Tersedia otomatis via autocomplete pada `/mod warn`, `/mod timeout`, `/mod kick`, `/mod ban`)*',
         ].join('\n'),
         inline: false,
       },

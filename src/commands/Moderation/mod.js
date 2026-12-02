@@ -12,6 +12,9 @@ import { WarningService } from '../../services/moderation/warningService.js';
 import { applyWarnEscalation } from '../../services/moderation/moderationPolicy.js';
 import { getCachedGuideCard, renderModGuideCard } from '../../utils/imageGenerator.js';
 import { logger } from '../../utils/logger.js';
+import { ModerationService } from '../../services/moderation/moderationService.js';
+import { handleModerationReasonAutocomplete } from '../../services/moderation/moderationTemplates.js';
+import { lookupConfession } from '../Community/confession.js';
 
 function checkHierarchy(interaction, targetMember, botMember) {
   if (targetMember.id === interaction.user.id) {
@@ -32,6 +35,50 @@ function checkHierarchy(interaction, targetMember, botMember) {
   return null;
 }
 
+/**
+ * Izin Discord minimum per subcommand. `/mod` terlihat oleh pemegang ModerateMembers,
+ * jadi tindakan yang lebih berat (kick, ban) dicek ulang di sini agar moderator
+ * tanpa izin Ban/Kick tidak bisa memakai `/mod` untuk melewati batas itu.
+ */
+export const MOD_SUBCOMMAND_PERMISSIONS = Object.freeze({
+  timeout: PermissionFlagsBits.ModerateMembers,
+  untimeout: PermissionFlagsBits.ModerateMembers,
+  warn: PermissionFlagsBits.ModerateMembers,
+  warnings: PermissionFlagsBits.ModerateMembers,
+  cases: PermissionFlagsBits.ModerateMembers,
+  kick: PermissionFlagsBits.KickMembers,
+  ban: PermissionFlagsBits.BanMembers,
+  unban: PermissionFlagsBits.BanMembers,
+  purge: PermissionFlagsBits.ManageMessages,
+  lock: PermissionFlagsBits.ManageChannels,
+  menfess: PermissionFlagsBits.ManageGuild,
+});
+
+const PERMISSION_LABELS = Object.freeze({
+  [String(PermissionFlagsBits.ModerateMembers)]: 'Timeout Members',
+  [String(PermissionFlagsBits.KickMembers)]: 'Kick Members',
+  [String(PermissionFlagsBits.BanMembers)]: 'Ban Members',
+  [String(PermissionFlagsBits.ManageMessages)]: 'Manage Messages',
+  [String(PermissionFlagsBits.ManageChannels)]: 'Manage Channels',
+  [String(PermissionFlagsBits.ManageGuild)]: 'Manage Server',
+});
+
+/** Pesan galat bila member tidak punya izin untuk subcommand, atau null bila boleh. */
+export function missingModPermission(sub, memberPermissions) {
+  const required = MOD_SUBCOMMAND_PERMISSIONS[sub];
+  if (!required) return null;
+  if (memberPermissions?.has(required)) return null;
+  return `❌ Kamu butuh izin **${PERMISSION_LABELS[String(required)] ?? 'tambahan'}** untuk \`/mod ${sub}\`.`;
+}
+
+function moderationErrorMessage(error) {
+  return `❌ ${error?.userMessage || error?.message || 'Tindakan moderasi gagal.'}`;
+}
+
+function reasonOption(opt, description = 'Alasan tindakan (pilih template atau ketik sendiri)') {
+  return opt.setName('reason').setDescription(description).setAutocomplete(true);
+}
+
 export default {
   data: new SlashCommandBuilder()
     .setName('mod')
@@ -42,35 +89,43 @@ export default {
         .setName('timeout')
         .setDescription('Bungkam sementara member yang melanggar aturan')
         .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
-        .addIntegerOption((opt) => opt.setName('duration').setDescription('Durasi bungkam dalam menit (default: 10)').setRequired(false))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Alasan tindakan').setRequired(false))
+        .addIntegerOption((opt) => opt.setName('duration').setDescription('Durasi bungkam dalam menit (default: 10, maks 40320)').setMinValue(1).setMaxValue(40320).setRequired(false))
+        .addStringOption((opt) => reasonOption(opt).setRequired(false))
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('untimeout')
+        .setDescription('Cabut timeout member sebelum waktunya habis')
+        .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
+        .addStringOption((opt) => reasonOption(opt, 'Alasan pencabutan').setRequired(false))
     )
     .addSubcommand((sub) =>
       sub
         .setName('kick')
         .setDescription('Keluarkan member dari server')
         .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Alasan tindakan').setRequired(false))
+        .addStringOption((opt) => reasonOption(opt).setRequired(false))
     )
     .addSubcommand((sub) =>
       sub
         .setName('ban')
         .setDescription('Banned member dari server secara permanen')
         .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Alasan tindakan').setRequired(false))
+        .addStringOption((opt) => reasonOption(opt).setRequired(false))
     )
     .addSubcommand((sub) =>
       sub
         .setName('unban')
         .setDescription('Buka ban member berdasarkan User ID')
-        .addStringOption((opt) => opt.setName('userid').setDescription('User ID member').setRequired(true))
+        .addStringOption((opt) => opt.setName('userid').setDescription('User ID atau mention member').setRequired(true))
+        .addStringOption((opt) => reasonOption(opt, 'Alasan unban').setRequired(false))
     )
     .addSubcommand((sub) =>
       sub
         .setName('warn')
         .setDescription('Beri peringatan resmi atas pelanggaran aturan server')
         .addUserOption((opt) => opt.setName('user').setDescription('Target member').setRequired(true))
-        .addStringOption((opt) => opt.setName('reason').setDescription('Alasan peringatan').setRequired(true))
+        .addStringOption((opt) => reasonOption(opt, 'Alasan peringatan').setRequired(true))
     )
     .addSubcommand((sub) =>
       sub
@@ -96,12 +151,31 @@ export default {
         .setName('lock')
         .setDescription('Kunci atau buka kembali izin kirim pesan channel ini')
         .addBooleanOption((opt) => opt.setName('locked').setDescription('True untuk mengunci, False untuk membuka').setRequired(true))
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('menfess')
+        .setDescription('Telusuri pengirim menfess atau balasan (khusus pengurus)')
+        .addStringOption((opt) => opt.setName('id').setDescription('ID menfess atau balasan (ada di footer)').setRequired(true))
     ),
+
+  async autocomplete(interaction) {
+    return handleModerationReasonAutocomplete(interaction);
+  },
 
   async execute(interaction, config, client) {
     const sub = interaction.options.getSubcommand();
     const guild = interaction.guild;
     const botMember = guild.members.me;
+
+    const permissionError = missingModPermission(sub, interaction.memberPermissions);
+    if (permissionError) {
+      return interaction.reply({ content: permissionError, flags: MessageFlags.Ephemeral });
+    }
+
+    if (sub === 'menfess') {
+      return lookupConfession(interaction, client);
+    }
 
     if (sub === 'cases') {
       await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
@@ -301,143 +375,100 @@ export default {
       return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
     }
 
-    if (sub === 'timeout') {
+    if (sub === 'timeout' || sub === 'untimeout' || sub === 'kick' || sub === 'ban' || sub === 'unban') {
       await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
-      const targetUser = interaction.options.getUser('user');
-      const durationMin = interaction.options.getInteger('duration') || 10;
-      const reason = interaction.options.getString('reason') || 'Melanggar tata tertib server Fasilkom UI';
-
-      const member = guild.members.cache.get(targetUser.id);
-      if (!member) {
-        return InteractionHelper.safeEditReply(interaction, { content: '❌ Member tidak ditemukan di server.' });
-      }
-
-      const hierarchyErr = checkHierarchy(interaction, member, botMember);
-      if (hierarchyErr) {
-        return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
-      }
-
-      await member.timeout(durationMin * 60 * 1000, reason);
-
-      await logEvent({
-        client,
-        guild,
-        guildId: guild.id,
-        event: {
-          action: 'Member Timed Out',
-          executor: `${interaction.user.tag} (${interaction.user.id})`,
-          target: `${targetUser.tag} (${targetUser.id})`,
-          duration: `${durationMin}m`,
-          reason,
-          metadata: { userId: targetUser.id, moderatorId: interaction.user.id },
-        },
-      });
-
-      const embed = buildPacilEmbed({
-        title: 'Member Dibungkam (Timeout)',
-        icon: '⏳',
-        description: `Member ${member.toString()} telah dibungkam selama **${durationMin} menit**.\n*Alasan:* ${reason}`,
-        tone: 'warning',
-      });
-
-      return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
-    }
-
-    if (sub === 'kick') {
-      await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
-      const targetUser = interaction.options.getUser('user');
-      const reason = interaction.options.getString('reason') || 'Dikeluarkan oleh moderator';
-
-      const member = guild.members.cache.get(targetUser.id);
-      if (!member) {
-        return InteractionHelper.safeEditReply(interaction, { content: '❌ Member tidak ditemukan di server.' });
-      }
-
-      const hierarchyErr = checkHierarchy(interaction, member, botMember);
-      if (hierarchyErr) {
-        return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
-      }
-
-      await member.kick(reason);
-
-      await logEvent({
-        client,
-        guild,
-        guildId: guild.id,
-        event: {
-          action: 'Member Kicked',
-          executor: `${interaction.user.tag} (${interaction.user.id})`,
-          target: `${targetUser.tag} (${targetUser.id})`,
-          reason,
-          metadata: { userId: targetUser.id, moderatorId: interaction.user.id },
-        },
-      });
-
-      const embed = buildPacilEmbed({
-        title: 'Member Dikeluarkan (Kick)',
-        icon: '👢',
-        description: `Member **${targetUser.tag}** telah dikeluarkan dari server.\n*Alasan:* ${reason}`,
-        tone: 'error',
-      });
-
-      return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
-    }
-
-    if (sub === 'ban') {
-      await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
-      const targetUser = interaction.options.getUser('user');
-      const reason = interaction.options.getString('reason') || 'Banned oleh moderator';
-
-      const member = guild.members.cache.get(targetUser.id);
-      if (member) {
-        const hierarchyErr = checkHierarchy(interaction, member, botMember);
-        if (hierarchyErr) {
-          return InteractionHelper.safeEditReply(interaction, { content: hierarchyErr });
-        }
-      }
-
-      await guild.members.ban(targetUser.id, { reason });
-
-      await logEvent({
-        client,
-        guild,
-        guildId: guild.id,
-        event: {
-          action: 'Member Banned',
-          executor: `${interaction.user.tag} (${interaction.user.id})`,
-          target: `${targetUser.tag} (${targetUser.id})`,
-          reason,
-          metadata: { userId: targetUser.id, moderatorId: interaction.user.id },
-        },
-      });
-
-      const embed = buildPacilEmbed({
-        title: 'Member Dibanned (Ban)',
-        icon: '🔨',
-        description: `Pengguna **${targetUser.tag}** (\`${targetUser.id}\`) telah dibanned dari server.\n*Alasan:* ${reason}`,
-        tone: 'error',
-      });
-
-      return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
-    }
-
-    if (sub === 'unban') {
-      await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
-      const userId = interaction.options.getString('userid');
-
       try {
-        await guild.members.unban(userId, 'Unbanned via /mod unban');
-        const embed = buildPacilEmbed({
-          title: 'Unban Berhasil',
-          icon: '🔓',
-          description: `User dengan ID \`${userId}\` telah berhasil dibuka ban-nya.`,
-          tone: 'success',
-        });
+        const embed = await runMemberAction(sub, interaction, client);
         return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
-      } catch (err) {
-        return InteractionHelper.safeEditReply(interaction, { content: `❌ Gagal membuka ban user: ${err.message}` });
+      } catch (error) {
+        logger.debug(`/mod ${sub} failed:`, error?.message);
+        return InteractionHelper.safeEditReply(interaction, { content: moderationErrorMessage(error) });
       }
     }
   },
 };
 
+
+/**
+ * Tindakan terhadap member lewat ModerationService: cek hierarki role, kirim DM ke target,
+ * lalu catat kasus moderasi (case ID) agar muncul di `/mod cases`.
+ */
+async function runMemberAction(sub, interaction, client) {
+  const guild = interaction.guild;
+  const moderator = interaction.member;
+
+  if (sub === 'unban') {
+    const rawTarget = interaction.options.getString('userid');
+    const targetId = String(rawTarget).replace(/[<@!>]/g, '').trim();
+    if (!/^\d{17,20}$/.test(targetId)) {
+      throw new Error('Masukkan User ID atau mention yang valid.');
+    }
+    const user = await client.users.fetch(targetId).catch(() => null);
+    if (!user) throw new Error(`User dengan ID \`${targetId}\` tidak ditemukan.`);
+    const reason = interaction.options.getString('reason') || 'Unban oleh moderator';
+    const result = await ModerationService.unbanUser({ guild, user, moderator, reason });
+    return buildPacilEmbed({
+      title: 'Unban Berhasil',
+      icon: '🔓',
+      description: `**${user.tag}** (\`${user.id}\`) sudah bisa masuk lagi.\n*Alasan:* ${reason}\n*Case:* #${result.caseId}`,
+      tone: 'success',
+    });
+  }
+
+  const targetUser = interaction.options.getUser('user');
+  if (targetUser.id === interaction.user.id) throw new Error('Kamu tidak dapat menindak dirimu sendiri.');
+  if (targetUser.id === client.user.id) throw new Error('Tindakan moderasi tidak dapat dilakukan terhadap bot ini.');
+
+  if (sub === 'ban') {
+    const reason = interaction.options.getString('reason') || 'Banned oleh moderator';
+    const result = await ModerationService.banUser({ guild, user: targetUser, moderator, reason });
+    return buildPacilEmbed({
+      title: 'Member Dibanned (Ban)',
+      icon: '🔨',
+      description: `**${targetUser.tag}** (\`${targetUser.id}\`) telah dibanned dari server.\n*Alasan:* ${reason}\n*Case:* #${result.caseId}`,
+      tone: 'error',
+    });
+  }
+
+  const member = await guild.members.fetch(targetUser.id).catch(() => null);
+  if (!member) throw new Error('Member tidak ditemukan di server.');
+
+  if (sub === 'kick') {
+    const reason = interaction.options.getString('reason') || 'Dikeluarkan oleh moderator';
+    const result = await ModerationService.kickUser({ guild, member, moderator, reason });
+    return buildPacilEmbed({
+      title: 'Member Dikeluarkan (Kick)',
+      icon: '👢',
+      description: `**${targetUser.tag}** telah dikeluarkan dari server.\n*Alasan:* ${reason}\n*Case:* #${result.caseId}`,
+      tone: 'error',
+    });
+  }
+
+  if (sub === 'untimeout') {
+    const reason = interaction.options.getString('reason') || 'Timeout dicabut oleh moderator';
+    const result = await ModerationService.removeTimeoutUser({ guild, member, moderator, reason });
+    return buildPacilEmbed({
+      title: 'Timeout Dicabut',
+      icon: '🔊',
+      description: `${member.toString()} sudah bisa mengirim pesan lagi.\n*Alasan:* ${reason}${result?.caseId ? `\n*Case:* #${result.caseId}` : ''}`,
+      tone: 'success',
+    });
+  }
+
+  // timeout
+  const durationMin = interaction.options.getInteger('duration') || 10;
+  const reason = interaction.options.getString('reason') || 'Melanggar tata tertib server Fasilkom UI';
+  const result = await ModerationService.timeoutUser({
+    guild,
+    member,
+    moderator,
+    durationMs: durationMin * 60 * 1000,
+    reason,
+  });
+  return buildPacilEmbed({
+    title: 'Member Dibungkam (Timeout)',
+    icon: '⏳',
+    description: `${member.toString()} dibungkam selama **${durationMin} menit**.\n*Alasan:* ${reason}\n*Case:* #${result.caseId}`,
+    tone: 'warning',
+  });
+}

@@ -77,6 +77,7 @@ test('Overhaul Phase 3: Consolidated Commands & UI Consistency Suite', async (t)
         roles: { highest: { position: 8 } },
         permissions: { has: () => true },
       },
+      memberPermissions: { has: () => true },
       channel: { toString: () => '#moderasi' },
       options: {
         getSubcommand: () => 'warn',

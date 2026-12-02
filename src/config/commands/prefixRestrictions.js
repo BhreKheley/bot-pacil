@@ -8,6 +8,8 @@ export const SLASH_ONLY_COMMANDS = new Set([
   'embedbuilder',
   'wipedata',
   'apply',
+  // Tindakan moderasi bersifat merusak; hanya lewat slash agar opsi user dan izin tervalidasi Discord.
+  'mod',
 ]);
 
 /** Subcommands blocked for every command when invoked via prefix. */

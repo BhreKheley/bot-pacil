@@ -6,12 +6,14 @@ import { getGuildConfig, updateGuildConfig } from './config/guildConfig.js';
 import { isBotOwner } from '../config/bot.js';
 import {
   applyPolicyPatch, clearPolicy, cooldownExpiry, cooldownRemainingMs, evaluateAccess, findPolicy,
-  formatCooldown,
+  formatCooldown, migrateLegacyPolicyKeys,
 } from './commandPolicyLogic.js';
 
 const lockKey = (guildId) => `guildcfg:${guildId}`;
 
-export const getPolicies = (guildConfig) => guildConfig?.commandPolicies ?? {};
+// Kunci lama (mis. "ban", "confession lookup") dipetakan ke kunci barunya saat dibaca,
+// lalu ikut tersimpan dalam bentuk baru pada perubahan kebijakan berikutnya.
+export const getPolicies = (guildConfig) => migrateLegacyPolicyKeys(guildConfig?.commandPolicies ?? {});
 
 /** Ubah peta kebijakan secara atomik per server. `mutate(policies)` mengembalikan peta baru. */
 export async function updatePolicies(client, guildId, mutate) {

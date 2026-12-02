@@ -161,9 +161,35 @@ export function createSsoRouter(client) {
 }
 
 /**
+ * Escapes a value for safe interpolation into HTML text or attribute context.
+ */
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Renders a clean, modern minimalist Fasilkom UI HTML response page.
+ * Every dynamic value (title, message, server name, CAS data, role names) is escaped:
+ * server and role names are controlled by Discord users, so they must never reach the page as raw HTML.
  */
 function renderHtmlNotice({ status, title, message, student, roles = [], nickname, serverName }) {
+  title = escapeHtml(title);
+  message = message ? escapeHtml(message) : message;
+  serverName = serverName ? escapeHtml(serverName) : serverName;
+  student = student
+    ? {
+        nama: escapeHtml(student.nama),
+        npm: escapeHtml(student.npm),
+        prodi: escapeHtml(student.prodi),
+        angkatan: student.angkatan ? escapeHtml(student.angkatan) : student.angkatan,
+      }
+    : student;
+  roles = roles.map(escapeHtml);
   const isSuccess = status === 'success';
   const badgeColor = isSuccess ? '#f2a900' : '#ef4444';
   const accentColor = '#0d3a73';

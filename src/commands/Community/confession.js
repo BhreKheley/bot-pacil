@@ -48,8 +48,6 @@ export default {
       .addIntegerOption(opt => opt.setName('cooldown').setDescription('Minutes between submissions (0–1440)').setDescriptionLocalizations({ id: 'Jeda kirim dalam menit (0–1440)' }).setMinValue(0).setMaxValue(1440))
       .addBooleanOption(opt => opt.setName('replies').setDescription('Allow anonymous replies in a thread').setDescriptionLocalizations({ id: 'Izinkan balasan anonim di thread' }))
       .addIntegerOption(opt => opt.setName('reply_cooldown').setDescription('Seconds between replies (0–3600)').setDescriptionLocalizations({ id: 'Jeda balas dalam detik (0–3600)' }).setMinValue(0).setMaxValue(3600)))
-    .addSubcommand(sub => sub.setName('lookup').setDescription('Find the sender of a confession or reply (staff only)').setDescriptionLocalizations({ id: 'Telusuri pengirim menfess atau balasan (khusus pengurus)' })
-      .addStringOption(opt => opt.setName('id').setDescription('Confession or reply ID (shown in the footer)').setDescriptionLocalizations({ id: 'ID menfess atau balasan (ada di footer)' }).setRequired(true)))
     .addSubcommand(sub => sub.setName('status').setDescription('View confession settings').setDescriptionLocalizations({ id: 'Lihat pengaturan menfess' }))
     .addSubcommand(sub => sub.setName('disable').setDescription('Disable confessions without deleting settings').setDescriptionLocalizations({ id: 'Nonaktifkan menfess tanpa menghapus pengaturan' }))
     .setDefaultMemberPermissions(null),
@@ -59,7 +57,7 @@ export default {
   async execute(interaction, _config, client) {
     const subcommand = interaction.options.getSubcommand();
     const isManager = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
-    if (['configure', 'status', 'disable', 'lookup', 'panel'].includes(subcommand) && !isManager) {
+    if (['configure', 'status', 'disable', 'panel'].includes(subcommand) && !isManager) {
       return interaction.reply({ content: t(interaction, 'noPermission'), flags: MessageFlags.Ephemeral });
     }
     const config = getConfessionConfig(await getGuildConfig(client, interaction.guildId));
@@ -138,7 +136,6 @@ export default {
 
       return interaction.showModal(modal);
     }
-    if (subcommand === 'lookup') return lookup(interaction, client);
     if (subcommand === 'status') return interaction.reply({ embeds: [configurationEmbed(config, interaction)], flags: MessageFlags.Ephemeral });
     if (subcommand === 'disable') {
       const updated = await patchGuildConfig(client, interaction.guildId, { confessions: { ...config, enabled: false } });
@@ -159,8 +156,11 @@ export default {
   },
 };
 
-/** Telusuri menfess/balasan dari ID pendek di footer atau ID lengkap dari antrean review. */
-async function lookup(interaction, client) {
+/**
+ * Telusuri menfess/balasan dari ID pendek di footer atau ID lengkap dari antrean review.
+ * Dipanggil dari `/mod menfess`; pemeriksaan izin pengurus dilakukan oleh pemanggil.
+ */
+export async function lookupConfession(interaction, client) {
   const results = await findConfessionRecords(client, interaction.guildId, interaction.options.getString('id'));
   if (!results.length) return interaction.reply({ content: t(interaction, 'lookupNotFound'), flags: MessageFlags.Ephemeral });
   return interaction.reply({

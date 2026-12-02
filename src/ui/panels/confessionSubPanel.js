@@ -8,12 +8,13 @@ import {
 } from 'discord.js';
 import { buildPacilEmbed } from '../pacil.js';
 import { getConfessionConfig } from '../../services/confessionService.js';
+import { getGuildConfig } from '../../services/config/guildConfig.js';
 import { SETUP_BACK_ID } from './mainDashboard.js';
 
 const TEXT_CHANNELS = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 export async function renderConfessionSubPanel(client, guild, { notice = null } = {}) {
-  const config = await getConfessionConfig(client, guild.id);
+  const config = getConfessionConfig(await getGuildConfig(client, guild.id));
 
   const isEnabled = Boolean(config.enabled);
   const requiresApproval = Boolean(config.requireApproval);

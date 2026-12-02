@@ -9,12 +9,7 @@ export const commandAliases = {
     'h': 'help',
     'info': 'help',
 
-    'ban': 'ban',
-    'kick': 'kick',
-    'mute': 'timeout',
-    'warn': 'warn',
-    'clear': 'purge',
-    'purge': 'purge',
+    // Moderasi hanya lewat slash command /mod (lihat docs/ARSITEKTUR.md, Fase 1).
 
     'rank': 'rank',
     'lvl': 'rank',
