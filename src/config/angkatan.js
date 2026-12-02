@@ -57,3 +57,66 @@ export function legacyAngkatanRoleName(year) {
   const normalized = normalizeYear(year);
   return normalized ? `${LEGACY_ANGKATAN_PREFIX} ${normalized}` : null;
 }
+
+/**
+ * Label angkatan dari role member, mis. "Cosmic 2024" atau "Angkatan 2021".
+ * Mengenali role bernama angkatan dan role lama "Angkatan <tahun>". Null bila tidak ada.
+ * Bila member punya beberapa role angkatan, tahun paling awal yang dipakai (tahun masuk).
+ */
+export function getMemberAngkatanLabel(member, overrides = {}) {
+  const roles = member?.roles?.cache;
+  if (!roles) return null;
+  const years = [];
+  for (const role of roles.values()) {
+    const match = /^(.+?)\s+(\d{4})$/.exec(String(role?.name ?? '').trim());
+    if (!match) continue;
+    const year = Number(match[2]);
+    const label = formatAngkatanRoleName(year, overrides);
+    if (!label) continue;
+    const name = match[1].toLowerCase();
+    const known = getAngkatanName(year, overrides)?.toLowerCase();
+    if (name === LEGACY_ANGKATAN_PREFIX.toLowerCase() || (known && name === known)) years.push(year);
+  }
+  if (!years.length) return null;
+  return formatAngkatanRoleName(Math.min(...years), overrides);
+}
+
+/** Batas isian nama angkatan dari panel /pacilsetup. */
+export const ANGKATAN_NAME_MAX_LENGTH = 24;
+
+/**
+ * Baca isian admin "2021 = Nama" (satu tahun per baris) menjadi objek { "2021": "Nama" }.
+ * Baris kosong diabaikan. Baris "2021 =" (nama kosong) menghapus nama tahun itu dari override.
+ * @returns {{ names: Record<string, string>, errors: string[] }}
+ */
+export function parseAngkatanNamesInput(text) {
+  const names = {};
+  const errors = [];
+  const lines = String(text ?? '').split(/\r?\n/);
+  lines.forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line) return;
+    const match = /^(\d{4})\s*[=:]\s*(.*)$/.exec(line);
+    const year = match ? normalizeYear(match[1]) : null;
+    if (!year) {
+      errors.push(`Baris ${index + 1}: tulis dengan format "2021 = Nama".`);
+      return;
+    }
+    const name = match[2].trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    if (name.length > ANGKATAN_NAME_MAX_LENGTH || !/^[\p{L}\p{N} '-]+$/u.test(name)) {
+      errors.push(`Baris ${index + 1}: nama hanya huruf, angka, spasi, tanda hubung, maksimal ${ANGKATAN_NAME_MAX_LENGTH} karakter.`);
+      return;
+    }
+    names[String(year)] = name;
+  });
+  return { names, errors };
+}
+
+/** Kebalikan parseAngkatanNamesInput, untuk mengisi ulang formulir. */
+export function formatAngkatanNamesInput(names = {}) {
+  return Object.entries(names ?? {})
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([year, name]) => `${year} = ${name}`)
+    .join('\n');
+}

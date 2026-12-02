@@ -4,6 +4,8 @@ import { logger } from '../utils/logger.js';
 import { getGuildConfig, patchGuildConfig } from './config/guildConfig.js';
 import { buildPacilEmbed } from '../ui/pacil.js';
 import { formatAngkatanRoleName, legacyAngkatanRoleName } from '../config/angkatan.js';
+import { getFromDb, setInDb } from '../utils/database/wrapper.js';
+import { getSsoNpmKey } from '../utils/database/keys.js';
 
 export const CAS_CONFIG = {
   baseUrl: 'https://sso.ui.ac.id/cas2',
@@ -22,8 +24,31 @@ if (!process.env.SSO_STATE_SECRET) {
 }
 const STATE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
-// In-memory or database map for verified NPMs to prevent multi-account abuse
+// Cache di memori untuk NPM terverifikasi. Sumber utamanya database (lihat getNpmRegistration),
+// sehingga aturan satu NPM untuk satu akun Discord tetap berlaku setelah bot restart.
 export const VERIFIED_NPM_REGISTRY = new Map();
+
+const npmHash = (npm) => crypto.createHash('sha256').update(String(npm).trim()).digest('hex');
+const registryCacheKey = (guildId, npm) => `${guildId}:${npmHash(npm)}`;
+
+/** Akun Discord yang sudah memakai NPM ini di server, atau null. */
+export async function getNpmRegistration(guildId, npm) {
+  if (!guildId || !npm) return null;
+  const cacheKey = registryCacheKey(guildId, npm);
+  if (VERIFIED_NPM_REGISTRY.has(cacheKey)) return VERIFIED_NPM_REGISTRY.get(cacheKey);
+  const stored = await getFromDb(getSsoNpmKey(guildId, npmHash(npm)), null);
+  if (stored) VERIFIED_NPM_REGISTRY.set(cacheKey, stored);
+  return stored;
+}
+
+/** Catat bahwa NPM ini sudah dipakai oleh akun Discord `userId` di server. */
+export async function recordNpmRegistration(guildId, npm, userId) {
+  if (!guildId || !npm || !userId) return;
+  const record = { userId, guildId, verifiedAt: new Date().toISOString() };
+  VERIFIED_NPM_REGISTRY.set(registryCacheKey(guildId, npm), record);
+  const saved = await setInDb(getSsoNpmKey(guildId, npmHash(npm)), record);
+  if (!saved) logger.warn(`Gagal menyimpan registrasi NPM SSO untuk guild ${guildId}; hanya tersimpan di memori.`);
+}
 
 /**
  * Generates an encrypted/signed HMAC state token tied to guildId and userId.
@@ -279,13 +304,9 @@ export async function assignStudentRoles(guild, member, studentData, customConfi
     }
   }
 
-  // 6. Record verification in memory registry to prevent multi-account abuse
+  // 6. Catat NPM agar tidak bisa dipakai akun Discord lain di server ini
   if (studentData.npm) {
-    VERIFIED_NPM_REGISTRY.set(studentData.npm, {
-      userId: member.id,
-      guildId: guild.id,
-      verifiedAt: new Date().toISOString(),
-    });
+    await recordNpmRegistration(guild.id, studentData.npm, member.id);
   }
 
   return results;

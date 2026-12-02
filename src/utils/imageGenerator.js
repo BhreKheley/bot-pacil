@@ -1490,6 +1490,7 @@ export async function renderRankCard({
   xpNeeded = 1000,
   totalXp = 0,
   rankPosition = 1,
+  angkatanLabel = null,
 } = {}) {
   const width = 800;
   const height = 260;
@@ -1607,7 +1608,29 @@ export async function renderRankCard({
 
   ctx.fillStyle = COLORS.textSecondary;
   ctx.font = '13px sans-serif';
-  ctx.fillText(`@${member?.user?.username || 'member'}`, textLeft, 80);
+  const handle = `@${member?.user?.username || 'member'}`;
+  ctx.fillText(handle, textLeft, 80);
+
+  // Badge angkatan Fasilkom UI (mis. "COSMIC 2024"), diambil dari role angkatan member.
+  if (angkatanLabel) {
+    const badgeText = String(angkatanLabel).toUpperCase().slice(0, 24);
+    const badgeX = textLeft + ctx.measureText(handle).width + 10;
+    ctx.font = 'bold 11px sans-serif';
+    const badgeW = ctx.measureText(badgeText).width + 16;
+    const badgeH = 18;
+    const badgeY = 80 - 13;
+    ctx.fillStyle = COLORS.gold;
+    if (typeof ctx.roundRect === 'function') {
+      ctx.beginPath();
+      ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 9);
+      ctx.fill();
+    } else {
+      ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    }
+    ctx.fillStyle = COLORS.navyDark;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, badgeX + 8, badgeY + badgeH / 2 + 1);
+  }
   ctx.restore();
 
   // Rank in Top Right Corner

@@ -4,6 +4,8 @@
  */
 
 export const getGuildConfigKey = (guildId) => `guild:${guildId}:config`;
+/** Pemilik NPM terverifikasi SSO per server. `npmHash` = SHA-256 NPM, NPM asli tidak disimpan di kunci. */
+export const getSsoNpmKey = (guildId, npmHash) => `guild:${guildId}:sso:npm:${npmHash}`;
 export const getGuildBirthdaysKey = (guildId) => `guild:${guildId}:birthdays`;
 export const getBirthdayLeftBackupKey = (guildId) => `guild:${guildId}:birthdays:left`;
 export const getBirthdayTrackingKey = (guildId) => `guild:${guildId}:birthdays:tracking`;

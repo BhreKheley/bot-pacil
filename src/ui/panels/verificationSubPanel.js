@@ -8,6 +8,7 @@ import {
 } from 'discord.js';
 import { buildPacilEmbed } from '../pacil.js';
 import { getGuildConfig } from '../../services/config/guildConfig.js';
+import { ANGKATAN_FASILKOM } from '../../config/angkatan.js';
 
 const TEXT_CHANNELS = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
@@ -62,6 +63,14 @@ export async function renderVerificationSubPanel(client, guild, { notice = null 
         name: 'Role Tamu (Unverified)',
         value: unverifiedRoleObj ? unverifiedRoleObj.toString() : '*Tidak ada (opsional)*',
         inline: true,
+      },
+      {
+        name: 'Nama Angkatan',
+        value: [
+          `${Object.keys(ANGKATAN_FASILKOM).length} angkatan bawaan, ${Object.keys(verif.angkatanNames ?? {}).length} diatur khusus server ini.`,
+          'Role yang diberikan contohnya **Cosmic 2024**. Tahun tanpa nama mendapat **Angkatan 2021**.',
+        ].join('\n'),
+        inline: false,
       },
     ],
   });
@@ -118,7 +127,12 @@ export async function renderVerificationSubPanel(client, guild, { notice = null 
         .setCustomId('setup:verif:deploy')
         .setLabel('Pasang Panel')
         .setStyle(ButtonStyle.Success)
-        .setEmoji('🚀')
+        .setEmoji('🚀'),
+      new ButtonBuilder()
+        .setCustomId('setup:verif:angkatan')
+        .setLabel('Nama Angkatan')
+        .setStyle(ButtonStyle.Secondary)
+        .setEmoji('🎓')
     )
   );
 

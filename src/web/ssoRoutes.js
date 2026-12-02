@@ -4,7 +4,7 @@ import {
   verifyVerificationState,
   validateCasTicket,
   assignStudentRoles,
-  VERIFIED_NPM_REGISTRY,
+  getNpmRegistration,
 } from '../services/ssoUiService.js';
 import { getGuildConfig } from '../services/config/guildConfig.js';
 import { logger } from '../utils/logger.js';
@@ -116,8 +116,8 @@ export function createSsoRouter(client) {
     const student = validationResult.user;
 
     // Check anti-alt: Has this NPM already been linked to a different Discord ID?
-    const existingRegistration = VERIFIED_NPM_REGISTRY.get(student.npm);
-    if (existingRegistration && existingRegistration.userId !== userId && existingRegistration.guildId === guildId) {
+    const existingRegistration = await getNpmRegistration(guildId, student.npm);
+    if (existingRegistration && existingRegistration.userId !== userId) {
       return res.status(403).send(renderHtmlNotice({
         status: 'warning',
         title: 'NPM Sudah Terdaftar',

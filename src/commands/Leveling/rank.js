@@ -4,6 +4,7 @@ import { logger } from '../../utils/logger.js';
 import { PacilBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { getUserLevelData, getLevelingConfig, getXpForLevel } from '../../services/leveling/leveling.js';
 import { renderRankCard } from '../../utils/imageGenerator.js';
+import { getMemberAngkatanLabel } from '../../config/angkatan.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
 // Tidak didaftarkan sendiri: dipasang lewat command gabungan (src/config/commands/commandLayout.js).
@@ -101,6 +102,7 @@ export default {
         xpNeeded,
         totalXp: safeUserData.totalXp,
         rankPosition: userData?.rank || 1,
+        angkatanLabel: getMemberAngkatanLabel(member, config?.verification?.angkatanNames),
       });
       if (cardBuffer) {
         files.push(new AttachmentBuilder(cardBuffer, { name: 'rank-card.png' }));

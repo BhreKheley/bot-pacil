@@ -88,6 +88,8 @@ Cara kerjanya (`src/utils/compositeCommand.js`):
 
 ## 5. Identitas visual Fasilkom UI
 
+Status: poin 1, 2, dan 4 sudah diterapkan. Header `PACIL BAIK · FASILKOM UI` muncul di setiap embed (ikon memakai `PACIL_LOGO_URL` bila diisi), dan kartu rank menampilkan badge angkatan seperti `COSMIC 2024`.
+
 Token warna sudah ada di `src/config/bot.js` (`pacilNavy` `#0d3a73` dan `makaraGold` `#f2a900`). Rancangan visual mempertahankan dua warna itu sebagai identitas utama, lalu menambahkan aturan berikut di `src/ui/pacil.js`:
 
 1. **Header seragam.** Setiap embed memakai author `PACIL BAIK · FASILKOM UI` dan ikon server. Judul embed tidak lagi diawali emoji acak. Emoji hanya dipakai sebagai penanda kategori dari `CATEGORY_ICONS`.
@@ -125,7 +127,7 @@ Catatan:
 
 - Ada repositori soal DDP-1 bernama "Bakung" yang menyebut CSUI 2021. Ini bisa berarti Bakung adalah angkatan 2021, bukan 2022. Perlu dikonfirmasi.
 - Nama "Orion" muncul di liputan CGT 2015 bersama Angklung, Kawung, dan Astro, sehingga kemungkinan besar Orion adalah angkatan 2014. Belum dimasukkan karena belum pasti.
-- Admin bisa menambah atau mengganti nama per server tanpa mengubah kode, lewat `verification.angkatanNames` di konfigurasi guild, misalnya `{ "2021": "Nama" }`. Rencananya ini diatur dari panel Verifikasi di `/pacilsetup`.
+- Admin bisa menambah atau mengganti nama per server tanpa mengubah kode: `/pacilsetup` → Verifikasi SSO UI → **Nama Angkatan**, lalu isi satu tahun per baris, misalnya `2021 = Nama`. Nilainya disimpan di `verification.angkatanNames`.
 - Server yang sudah punya role lama `Angkatan 2024` tetap memakai role itu. Bot tidak membuat role ganda. Admin bisa mengganti nama role lama secara manual kapan saja.
 
 ## 7. Urutan migrasi
@@ -152,10 +154,11 @@ Sudah dikerjakan:
 - URL callback SSO memakai `PUBLIC_URL` bila diisi, tidak lagi bergantung pada header `Host` dari klien.
 - Deploy Docker: container bot jalan sebagai user non-root, port 3000 hanya terbuka untuk VPS itu sendiri, password database wajib diisi, dan HTTPS lewat Caddy (`docker compose --profile https`).
 
-Belum dikerjakan:
+- Registry NPM SSO (satu NPM untuk satu akun Discord per server) sekarang disimpan di database dengan kunci `guild:<id>:sso:npm:<sha256 NPM>`, sehingga tetap berlaku setelah bot restart. NPM asli tidak disimpan di kunci.
 
-1. `VERIFIED_NPM_REGISTRY` hanya disimpan di memori. Pengecekan satu NPM untuk satu akun hilang setiap kali bot restart. Pindahkan ke database.
-2. `lavalink/nodes.json` berisi password node Lavalink dan ikut masuk repo. Pindahkan ke environment.
+Catatan:
+
+- `lavalink/nodes.json` berisi node Lavalink publik beserta password-nya. Password itu dipublikasikan oleh penyedia node, jadi bukan rahasia server ini. Kalau memakai Lavalink sendiri, isi `LAVALINK_NODES` di `.env`; nilai itu menggantikan isi file.
 
 ## 9. Sudah dikerjakan
 
@@ -171,3 +174,6 @@ Belum dikerjakan:
   - `/confession lookup` pindah ke `/mod menfess` (butuh izin Manage Server).
   - Izin per command yang tersimpan dengan kunci lama (`ban`, `confession lookup`, dan lainnya) otomatis dipetakan ke kunci `/mod` yang baru (`migrateLegacyPolicyKeys` di `src/services/commandPolicyLogic.js`).
   - Test: `tests/modConsolidation.test.js`.
+- **Fase 2 dan 3 selesai:** 33 command menjadi 14 (lihat bagian 4). Test: `tests/commandLayout.test.js`.
+- **Fase 4 selesai:** header embed seragam, badge angkatan di kartu rank, dan editor nama angkatan di panel Verifikasi.
+- Perbaikan yang ketemu saat Fase 4: skema konfigurasi verifikasi membuang pengaturan Mode SSO, auto-nickname, dan role tamu setiap kali disimpan. Skema sekarang memuat field itu (`src/utils/schemas.js`).

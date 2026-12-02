@@ -104,3 +104,45 @@ test('role angkatan yang gagal ditambahkan tidak dilaporkan', async () => {
   const result = await assignStudentRoles(guild, member, student, { autoNickname: false });
   assert.ok(!result.rolesAdded.includes('Cosmic 2024'));
 });
+
+test('registrasi NPM tetap terbaca setelah cache memori dikosongkan (mis. bot restart)', async () => {
+  const { initializeDatabase } = await import('../src/utils/database.js');
+  await initializeDatabase();
+  const { recordNpmRegistration, getNpmRegistration, VERIFIED_NPM_REGISTRY } = await import('../src/services/ssoUiService.js');
+  await recordNpmRegistration('guild-npm', '2406123456', 'user-a');
+  VERIFIED_NPM_REGISTRY.clear();
+  const stored = await getNpmRegistration('guild-npm', '2406123456');
+  assert.equal(stored?.userId, 'user-a');
+  assert.equal(await getNpmRegistration('guild-lain', '2406123456'), null);
+});
+
+test('isian nama angkatan dari panel dibaca per baris', async () => {
+  const { parseAngkatanNamesInput, formatAngkatanNamesInput } = await import('../src/config/angkatan.js');
+  const { names, errors } = parseAngkatanNamesInput('2021 = Orion\n\n2016: Nama Baru\n2015 =');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(names, { 2021: 'Orion', 2016: 'Nama Baru' });
+  assert.equal(formatAngkatanNamesInput(names), '2016 = Nama Baru\n2021 = Orion');
+  assert.equal(parseAngkatanNamesInput('angkatan 2021').errors.length, 1);
+  assert.equal(parseAngkatanNamesInput('2021 = <script>').errors.length, 1);
+});
+
+test('pengaturan verifikasi dari panel tidak dibuang saat disimpan', async () => {
+  const { validateGuildConfigOrThrow } = await import('../src/utils/schemas.js');
+  const saved = validateGuildConfigOrThrow({
+    verification: { enabled: true, ssoEnabled: false, autoNickname: false, unverifiedRoleId: 'r1', angkatanNames: { 2021: 'Orion' } },
+  });
+  assert.equal(saved.verification.ssoEnabled, false);
+  assert.equal(saved.verification.autoNickname, false);
+  assert.equal(saved.verification.unverifiedRoleId, 'r1');
+  assert.deepEqual(saved.verification.angkatanNames, { 2021: 'Orion' });
+});
+
+test('label angkatan diambil dari role member', async () => {
+  const { getMemberAngkatanLabel } = await import('../src/config/angkatan.js');
+  const memberWith = (...names) => ({ roles: { cache: new Map(names.map((name, i) => [String(i), { name }])) } });
+  assert.equal(getMemberAngkatanLabel(memberWith('Warga Pacil', 'Cosmic 2024')), 'Cosmic 2024');
+  assert.equal(getMemberAngkatanLabel(memberWith('Angkatan 2024')), 'Cosmic 2024');
+  assert.equal(getMemberAngkatanLabel(memberWith('Angkatan 2021')), 'Angkatan 2021');
+  assert.equal(getMemberAngkatanLabel(memberWith('Event 2024', 'Warga Pacil')), null);
+  assert.equal(getMemberAngkatanLabel(memberWith('Angkatan 2021'), { 2021: 'Orion' }), 'Orion 2021');
+});

@@ -50,11 +50,19 @@ const VerificationConfigSchema = z
     enabled: z.boolean().default(false),
     channelId: z.string().nullable().optional(),
     messageId: z.string().nullable().optional(),
-    roleId: z.string().optional(),
+    roleId: z.string().nullable().optional(),
     message: z.string().optional(),
     buttonText: z.string().default('Verify'),
-    autoVerify: AutoVerifyConfigSchema
+    autoVerify: AutoVerifyConfigSchema,
+    // Pengaturan dari panel Verifikasi di /pacilsetup. Tanpa field ini, zod membuang nilainya saat disimpan.
+    ssoEnabled: z.boolean().optional(),
+    autoNickname: z.boolean().optional(),
+    unverifiedRoleId: z.string().nullable().optional(),
+    roleName: z.string().optional(),
+    // Nama angkatan khusus server, mis. { "2021": "Nama" } (src/config/angkatan.js).
+    angkatanNames: z.record(z.string().regex(/^\d{4}$/), z.string().min(1).max(24)).optional(),
   })
+  .passthrough()
   .optional();
 
 // 1. Command Policies Schemas

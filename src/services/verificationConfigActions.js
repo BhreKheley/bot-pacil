@@ -5,6 +5,9 @@ import { renderVerifyGuideCard } from '../utils/imageGenerator.js';
 import { buildPacilEmbed } from '../ui/pacil.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { logger } from '../utils/logger.js';
+import { MessageFlags, TextInputStyle } from 'discord.js';
+import { safeModal, safeTextInputRow } from '../utils/modalHelper.js';
+import { formatAngkatanNamesInput, parseAngkatanNamesInput } from '../config/angkatan.js';
 
 export async function handleVerificationConfigAction(interaction, client) {
   const customId = interaction.customId;
@@ -90,7 +93,27 @@ export async function handleVerificationConfigAction(interaction, client) {
     return interaction.update(panel);
   }
 
-  // 7. Deploy Verification Panel
+  // 7. Nama angkatan khusus server (menimpa daftar bawaan di src/config/angkatan.js)
+  if (customId === 'setup:verif:angkatan') {
+    const modal = safeModal({
+      customId: 'setup:verif:angkatan',
+      title: 'Nama Angkatan Fasilkom UI',
+      rows: [
+        safeTextInputRow({
+          id: 'names',
+          label: 'Satu baris per tahun: 2021 = Nama',
+          style: TextInputStyle.Paragraph,
+          required: false,
+          max: 1000,
+          placeholder: '2021 = NamaAngkatan\n2016 = NamaAngkatan',
+          value: formatAngkatanNamesInput(verif.angkatanNames),
+        }),
+      ],
+    });
+    return interaction.showModal(modal);
+  }
+
+  // 8. Deploy Verification Panel
   if (customId === 'setup:verif:deploy') {
     const channelId = verif.channelId || interaction.channelId;
     const channel = guild.channels.cache.get(channelId);
@@ -156,3 +179,23 @@ export async function handleVerificationConfigAction(interaction, client) {
   }
 }
 
+
+/** Simpan isian formulir "Nama Angkatan" (modal setup:verif:angkatan). */
+export async function handleVerificationModal(interaction, client, [action]) {
+  if (action !== 'angkatan') return;
+  const { names, errors } = parseAngkatanNamesInput(interaction.fields.getTextInputValue('names'));
+  if (errors.length) {
+    return interaction.reply({ content: `❌ ${errors.slice(0, 5).join('\n')}`, flags: MessageFlags.Ephemeral });
+  }
+  const guildConfig = await getGuildConfig(client, interaction.guildId);
+  await patchGuildConfig(client, interaction.guildId, {
+    verification: { ...(guildConfig.verification || {}), angkatanNames: names },
+  });
+  const count = Object.keys(names).length;
+  const panel = await renderVerificationSubPanel(client, interaction.guild, {
+    notice: count
+      ? `✅ ${count} nama angkatan khusus tersimpan. Berlaku untuk verifikasi berikutnya; role yang sudah ada tidak diganti namanya.`
+      : '✅ Nama angkatan khusus dikosongkan. Bot memakai daftar bawaan.',
+  });
+  return interaction.isFromMessage?.() ? interaction.update(panel) : interaction.reply({ ...panel, flags: MessageFlags.Ephemeral });
+}

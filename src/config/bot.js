@@ -144,9 +144,11 @@ export const botConfig = {
     // Logo Makara untuk dashboard (URL gambar). Isi lewat env PACIL_LOGO_URL; kosong = tanpa logo.
     logo: process.env.PACIL_LOGO_URL || null,
     author: {
-      // Optional default embed author block.
-      name: null,
-      icon: null,
+      // Header seragam di setiap embed (docs/ARSITEKTUR.md bagian 5). Embed yang mengisi
+      // author sendiri (mis. log aktivitas dengan nama member) tetap memakai miliknya.
+      name: 'PACIL BAIK · FASILKOM UI',
+      // Ikon header memakai logo komunitas dari env PACIL_LOGO_URL bila diisi.
+      icon: process.env.PACIL_LOGO_URL || null,
       url: null,
     },
   },
